@@ -193,9 +193,18 @@ export default function ChatPage() {
                 </p>
               </div>
             </div>
-            <span className="px-2.5 py-1 rounded-full bg-orange-50 text-orange-700 text-xs font-semibold flex items-center gap-1">
-              <Sparkles size={12} /> Demo / AI Mode
-            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleNewChat}
+                className="md:hidden px-2.5 py-1.5 rounded-lg bg-orange text-white text-xs font-semibold flex items-center gap-1"
+              >
+                <Plus size={13} /> New
+              </button>
+              <span className="px-2.5 py-1 rounded-full bg-orange-50 text-orange-700 text-xs font-semibold flex items-center gap-1">
+                <Sparkles size={12} /> AI Mentor
+              </span>
+            </div>
           </div>
 
           {/* Messages */}

@@ -143,6 +143,7 @@ export interface DashboardMetrics {
     icon: string
   }>
   upcoming_tasks: Array<{
+    id?: number
     title: string
     skill_category: string
     priority: string

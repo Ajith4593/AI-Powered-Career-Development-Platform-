@@ -137,7 +137,7 @@ function StreakCalendar({ streak }: { streak: number }) {
 // ─── DashboardPage ────────────────────────────────────────────
 
 export default function DashboardPage() {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [data, setData] = useState<DashboardMetrics | null>(null)
   const [isDemo, setIsDemo] = useState(false)
@@ -145,6 +145,12 @@ export default function DashboardPage() {
   const [tasksDone, setTasksDone] = useState<Set<number>>(new Set())
 
   const firstName = user?.full_name?.split(' ')[0] ?? 'Student'
+  const initials = (user?.full_name || 'Student')
+    .split(' ')
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -162,17 +168,22 @@ export default function DashboardPage() {
 
   useEffect(() => { load() }, [load])
 
-  const toggleTask = async (idx: number) => {
+  const toggleTask = async (taskKey: number, taskId?: number) => {
     setTasksDone(prev => {
       const next = new Set(prev)
-      if (next.has(idx)) next.delete(idx); else next.add(idx)
+      if (next.has(taskKey)) next.delete(taskKey); else next.add(taskKey)
       return next
     })
+    if (!taskId) {
+      navigate('/roadmap')
+      return
+    }
     try {
-      await roadmapApi.updateTask(idx, { is_completed: !tasksDone.has(idx) })
+      await roadmapApi.updateTask(taskId, { is_completed: !tasksDone.has(taskKey) })
       toast.success('Task updated!')
+      await load()
     } catch {
-      toast.error('Could not save — changes are local only')
+      toast.error('Could not update task on server')
     }
   }
 
@@ -189,8 +200,10 @@ export default function DashboardPage() {
 
   return (
     <AppLayout
-      pageTitle={`Welcome back, ${firstName}! 👋`}
+      pageTitle={`Welcome back, ${firstName}!`}
       currentPath="/dashboard"
+      user={{ name: user?.full_name || 'Student', email: user?.email || '', initials }}
+      onLogout={logout}
     >
       <div className="max-w-7xl mx-auto space-y-6">
 
@@ -221,7 +234,9 @@ export default function DashboardPage() {
             <motion.div variants={itemVariants} className="bg-white rounded-2xl p-5 shadow-sm border border-black/5 flex flex-col items-center gap-2">
               <CircularProgress score={metrics.career_readiness_score} />
               <p className="font-semibold text-navy text-sm text-center">Career Readiness</p>
-              <p className="text-xs text-navy/50 text-center">Target: Full Stack Developer</p>
+              <p className="text-xs text-navy/50 text-center">
+                Target: {metrics.recommended_career || 'Not set yet'}
+              </p>
             </motion.div>
 
             {/* Learning Streak */}
@@ -243,7 +258,7 @@ export default function DashboardPage() {
               <div className="w-full bg-black/8 rounded-full h-2">
                 <div
                   className="h-2 rounded-full bg-green-500 transition-all duration-700"
-                  style={{ width: `${(metrics.skills_mastered / (metrics.skills_mastered + metrics.skills_remaining)) * 100}%` }}
+                  style={{ width: `${(metrics.skills_mastered / Math.max(1, metrics.skills_mastered + metrics.skills_remaining)) * 100}%` }}
                 />
               </div>
               <p className="text-xs text-navy/40 mt-1">{metrics.skills_remaining} remaining</p>
@@ -330,10 +345,10 @@ export default function DashboardPage() {
               <div className="space-y-3">
                 {metrics.upcoming_tasks.slice(0, 5).map((task, i) => (
                   <motion.div
-                    key={i}
+                    key={task.id ?? i}
                     whileHover={{ x: 3 }}
                     className="flex items-center gap-3 p-3 rounded-xl hover:bg-cream transition-colors cursor-pointer"
-                    onClick={() => toggleTask(i)}
+                    onClick={() => toggleTask(i, task.id)}
                   >
                     <button className="shrink-0 text-navy/40 hover:text-orange transition-colors">
                       {tasksDone.has(i)
@@ -372,7 +387,10 @@ export default function DashboardPage() {
                   </motion.div>
                 ))}
               </div>
-              <button className="flex items-center gap-1 mt-4 text-orange text-sm font-semibold hover:underline">
+              <button
+                onClick={() => navigate('/progress')}
+                className="flex items-center gap-1 mt-4 text-orange text-sm font-semibold hover:underline"
+              >
                 View All <ChevronRight size={16} />
               </button>
             </div>
@@ -436,13 +454,15 @@ export default function DashboardPage() {
                 </div>
                 <div className="mt-4">
                   <div className="flex justify-between text-sm mb-1">
-                    <span className="text-navy/60">Match Percentage</span>
-                    <span className="font-semibold text-orange">73%</span>
+                    <span className="text-navy/60">Current Career Readiness</span>
+                    <span className="font-semibold text-orange">{metrics.career_readiness_score}%</span>
                   </div>
                   <div className="w-full bg-black/8 rounded-full h-3">
                     <motion.div
                       className="h-3 rounded-full bg-orange"
-                      initial={{ width: 0 }} animate={{ width: '73%' }} transition={{ duration: 1, delay: 0.5 }}
+                      initial={{ width: 0 }}
+                      animate={{ width: `${metrics.career_readiness_score}%` }}
+                      transition={{ duration: 0.8, delay: 0.3 }}
                     />
                   </div>
                 </div>
