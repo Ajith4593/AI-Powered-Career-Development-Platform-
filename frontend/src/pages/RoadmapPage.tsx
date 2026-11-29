@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Sparkles, Download, Map as MapIcon } from 'lucide-react';
+import { Sparkles, Download, Map as MapIcon, Calendar, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/context/AuthContext';
 import { roadmapApi, profileApi } from '@/services/api';
@@ -23,6 +23,8 @@ const CAREER_OPTIONS = [
   'Mobile App Developer',
 ];
 
+type PlanPhase = 'all' | '30' | '60' | '90';
+
 function parseResourceString(str: string): { title: string; url: string; type: 'docs' | 'article' } {
   const match = str.match(/^(.*?)\s*\((https?:\/\/[^)]+)\)$/);
   if (match) {
@@ -35,6 +37,7 @@ export default function RoadmapPage() {
   const { user, logout } = useAuth();
   const [roadmap, setRoadmap] = useState<LearningRoadmap | null>(null);
   const [targetCareer, setTargetCareer] = useState('Full Stack Developer');
+  const [phaseFilter, setPhaseFilter] = useState<PlanPhase>('all');
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
 
@@ -67,7 +70,8 @@ export default function RoadmapPage() {
     try {
       const created = await roadmapApi.generateRoadmap(targetCareer);
       setRoadmap(created);
-      toast.success(`Generated personalized roadmap for ${targetCareer}!`);
+      setPhaseFilter('all');
+      toast.success(`Generated personalized 30/60/90-day roadmap for ${targetCareer}!`);
     } catch {
       toast.error('Could not generate roadmap. Please try again.');
     } finally {
@@ -82,7 +86,6 @@ export default function RoadmapPage() {
     if (!current) return;
 
     const nextCompleted = !current.is_completed;
-    // Optimistic update
     setRoadmap((prev) => {
       if (!prev) return prev;
       const tasks = prev.tasks.map((t) =>
@@ -97,36 +100,72 @@ export default function RoadmapPage() {
 
     try {
       await roadmapApi.updateTask(taskId, { is_completed: nextCompleted });
-      toast.success(nextCompleted ? 'Task marked complete! 🎉' : 'Task reopened');
+      toast.success(nextCompleted ? 'Daily task marked complete! 🎉' : 'Task reopened');
     } catch {
       toast.error('Could not update task status.');
     }
   };
 
-  const groupedWeeks = useMemo(() => {
-    if (!roadmap?.tasks) return [];
+  const { groupedWeeks, phaseStats } = useMemo(() => {
+    if (!roadmap?.tasks?.length) {
+      return {
+        groupedWeeks: [],
+        phaseStats: {
+          '30': { done: 0, total: 0 },
+          '60': { done: 0, total: 0 },
+          '90': { done: 0, total: 0 },
+        },
+      };
+    }
+
+    const maxWeek = Math.max(...roadmap.tasks.map((t) => t.week_number || 1), 3);
+    const p1End = Math.ceil(maxWeek / 3);
+    const p2End = Math.ceil((maxWeek * 2) / 3);
+
+    const getPhase = (wk: number): '30' | '60' | '90' => {
+      if (wk <= p1End) return '30';
+      if (wk <= p2End) return '60';
+      return '90';
+    };
+
+    const stats = {
+      '30': { done: 0, total: 0 },
+      '60': { done: 0, total: 0 },
+      '90': { done: 0, total: 0 },
+    };
+
     const map: Record<number, CardTask[]> = {};
-    for (const t of roadmap.tasks) {
+    roadmap.tasks.forEach((t, idx) => {
       const wk = t.week_number || 1;
+      const ph = getPhase(wk);
+      stats[ph].total += 1;
+      if (t.is_completed) stats[ph].done += 1;
+
+      if (phaseFilter !== 'all' && ph !== phaseFilter) return;
+
       if (!map[wk]) map[wk] = [];
       const prio =
         t.priority === 'high' ? 'High' : t.priority === 'low' ? 'Low' : 'Medium';
+      const daySlot = (idx % 3) * 2 + 1;
       map[wk].push({
         id: String(t.id),
-        title: t.title,
-        description: t.description || 'Complete this milestone and practice with a small project.',
+        title: `Day ${daySlot}–${daySlot + 1}: ${t.title}`,
+        description: t.description || 'Complete this daily milestone and practice with a small exercise.',
         skillCategory: t.skill_category || 'Core Skill',
         priority: prio,
-        estimatedHours: '4–6 hours',
+        estimatedHours: '2–3 hrs/day',
         resources: (t.resources || []).map(parseResourceString),
         completed: t.is_completed,
         week: wk,
       });
-    }
-    return Object.entries(map)
+    });
+
+    const weeks = Object.entries(map)
       .map(([week, tasks]) => ({ weekNumber: Number(week), tasks }))
       .sort((a, b) => a.weekNumber - b.weekNumber);
-  }, [roadmap]);
+
+    return { groupedWeeks: weeks, phaseStats: stats };
+  }, [roadmap, phaseFilter]);
 
   const pct =
     roadmap && roadmap.total_tasks > 0
@@ -143,11 +182,11 @@ export default function RoadmapPage() {
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold text-navy">🗺️ My Learning Roadmap</h1>
+            <h1 className="text-2xl font-extrabold text-navy">🗺️ Personalized 30/60/90-Day Roadmap</h1>
             <p className="text-sm text-text-secondary">
               {roadmap
-                ? `${roadmap.career_path} • ${roadmap.estimated_weeks} weeks | ${roadmap.total_tasks} tasks | ${pct}% complete`
-                : 'Generate a personalized week-by-week plan tailored to your skill gaps'}
+                ? `${roadmap.career_path} • ${roadmap.total_tasks} daily/weekly tasks | ${pct}% complete`
+                : 'Generate a personalized 30/60/90-day plan with weekly schedules and resources'}
             </p>
           </div>
 
@@ -196,43 +235,88 @@ export default function RoadmapPage() {
             </div>
             <h2 className="text-xl font-bold text-navy">No Learning Roadmap Yet</h2>
             <p className="text-sm text-text-secondary max-w-md mx-auto">
-              Select your target career above and let CareerCompass AI create a structured,
-              week-by-week roadmap with curated resources.
+              Select your target career above and let CareerCompass AI create a structured
+              30/60/90-day roadmap with weekly schedules, daily tasks, and curated resources.
             </p>
             <Button size="lg" loading={generating} onClick={handleGenerate} leftIcon={<Sparkles size={18} />}>
-              Generate My Roadmap
+              Generate My 30/60/90-Day Roadmap
             </Button>
           </Card>
         ) : (
-          <div className="grid lg:grid-cols-4 gap-6 items-start">
-            <div className="lg:col-span-3 space-y-6">
-              {groupedWeeks.map((wk) => (
-                <WeekSection
-                  key={wk.weekNumber}
-                  weekNumber={wk.weekNumber}
-                  theme={wk.tasks[0]?.skillCategory || `Week ${wk.weekNumber} Focus`}
-                  tasks={wk.tasks}
-                  onToggleTask={handleToggleTask}
-                />
-              ))}
+          <>
+            {/* 30 / 60 / 90-Day Milestone Cards */}
+            <div className="grid md:grid-cols-3 gap-4">
+              {[
+                { key: '30' as const, label: 'Days 1–30: Foundation', desc: 'Core syntax, fundamentals & setup' },
+                { key: '60' as const, label: 'Days 31–60: Builder', desc: 'Frameworks, APIs & real projects' },
+                { key: '90' as const, label: 'Days 61–90: Job-Ready', desc: 'Testing, deployment & portfolio' },
+              ].map((m) => {
+                const st = phaseStats[m.key];
+                const active = phaseFilter === m.key;
+                return (
+                  <button
+                    key={m.key}
+                    onClick={() => setPhaseFilter(active ? 'all' : m.key)}
+                    className={`text-left p-4 rounded-2xl border transition-all ${
+                      active
+                        ? 'bg-navy text-white border-navy shadow-md'
+                        : 'bg-white text-navy border-gray-100 hover:border-orange-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-bold uppercase tracking-wider text-orange-500 flex items-center gap-1">
+                        <Calendar size={13} /> {m.key}-Day Plan
+                      </span>
+                      <span className="text-xs font-semibold">
+                        {st.done}/{st.total} tasks
+                      </span>
+                    </div>
+                    <h3 className="font-bold text-sm">{m.label}</h3>
+                    <p className={`text-xs mt-1 ${active ? 'text-gray-300' : 'text-text-secondary'}`}>
+                      {m.desc}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="space-y-4 lg:sticky lg:top-24">
-              <Card className="text-center space-y-4">
-                <h3 className="font-bold text-navy">Roadmap Progress</h3>
-                <div className="flex justify-center">
-                  <CircularProgress value={pct} size={110} strokeWidth={10} color="#269B72" />
-                </div>
-                <div className="text-sm text-text-secondary space-y-1">
-                  <p>
-                    <strong className="text-navy">{roadmap.completed_tasks}</strong> of{' '}
-                    <strong className="text-navy">{roadmap.total_tasks}</strong> tasks completed
-                  </p>
-                  <p>{roadmap.estimated_weeks} weeks estimated</p>
-                </div>
-              </Card>
+            <div className="grid lg:grid-cols-4 gap-6 items-start">
+              <div className="lg:col-span-3 space-y-6">
+                {groupedWeeks.map((wk) => (
+                  <WeekSection
+                    key={wk.weekNumber}
+                    weekNumber={wk.weekNumber}
+                    theme={wk.tasks[0]?.skillCategory || `Week ${wk.weekNumber} Schedule`}
+                    tasks={wk.tasks}
+                    onToggleTask={handleToggleTask}
+                  />
+                ))}
+              </div>
+
+              <div className="space-y-4 lg:sticky lg:top-24">
+                <Card className="text-center space-y-4">
+                  <h3 className="font-bold text-navy">Roadmap Progress</h3>
+                  <div className="flex justify-center">
+                    <CircularProgress value={pct} size={110} strokeWidth={10} color="#269B72" />
+                  </div>
+                  <div className="text-sm text-text-secondary space-y-1">
+                    <p>
+                      <strong className="text-navy">{roadmap.completed_tasks}</strong> of{' '}
+                      <strong className="text-navy">{roadmap.total_tasks}</strong> tasks completed
+                    </p>
+                    <p className="flex items-center justify-center gap-1 text-xs text-success font-medium">
+                      <CheckCircle2 size={14} /> Click any task to mark complete
+                    </p>
+                  </div>
+                  {phaseFilter !== 'all' && (
+                    <Button size="sm" variant="outline" fullWidth onClick={() => setPhaseFilter('all')}>
+                      Show All 90 Days
+                    </Button>
+                  )}
+                </Card>
+              </div>
             </div>
-          </div>
+          </>
         )}
       </div>
     </AppLayout>
