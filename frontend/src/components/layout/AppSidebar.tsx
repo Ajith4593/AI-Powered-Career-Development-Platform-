@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
@@ -23,9 +24,9 @@ const navItems: NavItem[] = [
   { label: 'Career Discovery', icon: <Compass size={20} />, href: '/careers' },
   { label: 'Skill Gap Analysis', icon: <Target size={20} />, href: '/skill-gap' },
   { label: 'My Roadmap', icon: <Map size={20} />, href: '/roadmap' },
-  { label: 'AI Mentor', icon: <MessageSquare size={20} />, href: '/mentor' },
+  { label: 'AI Mentor', icon: <MessageSquare size={20} />, href: '/chat' },
   { label: 'Progress', icon: <TrendingUp size={20} />, href: '/progress' },
-  { label: 'Profile', icon: <User size={20} />, href: '/profile' },
+  { label: 'Profile', icon: <User size={20} />, href: '/onboarding' },
 ];
 
 interface AppSidebarProps {
@@ -101,12 +102,18 @@ const SidebarContent: React.FC<
 
 export const AppSidebar: React.FC<AppSidebarProps> = (props) => {
   const { mobileOpen, onMobileClose } = props;
+  const navigate = useNavigate();
+
+  const handleNavigate = (href: string) => {
+    navigate(href);
+    onMobileClose?.();
+  };
 
   return (
     <>
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex flex-col w-64 bg-navy fixed left-0 top-0 h-screen z-40">
-        <SidebarContent {...props} />
+        <SidebarContent {...props} onNavigate={handleNavigate} />
       </aside>
 
       {/* Mobile drawer overlay */}
@@ -137,7 +144,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = (props) => {
               >
                 <X size={20} />
               </button>
-              <SidebarContent {...props} onNavigate={onMobileClose} />
+              <SidebarContent {...props} onNavigate={handleNavigate} />
             </motion.aside>
           </>
         )}

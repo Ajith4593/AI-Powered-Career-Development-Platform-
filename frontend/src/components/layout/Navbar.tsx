@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { Button } from '../ui/Button';
@@ -11,6 +12,7 @@ const navLinks = [
 ];
 
 export const Navbar: React.FC = () => {
+  const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -74,6 +76,7 @@ export const Navbar: React.FC = () => {
             <Button
               variant="outline"
               size="sm"
+              onClick={() => navigate('/login')}
               className={
                 !scrolled
                   ? 'border-white text-white hover:bg-white/20 hover:text-white'
@@ -82,7 +85,7 @@ export const Navbar: React.FC = () => {
             >
               Login
             </Button>
-            <Button variant="primary" size="sm">
+            <Button variant="primary" size="sm" onClick={() => navigate('/register')}>
               Get Started
             </Button>
           </div>
@@ -122,8 +125,8 @@ export const Navbar: React.FC = () => {
                 </button>
               ))}
               <div className="pt-3 flex flex-col gap-2">
-                <Button variant="outline" fullWidth>Login</Button>
-                <Button variant="primary" fullWidth>Get Started</Button>
+                <Button variant="outline" fullWidth onClick={() => { setMobileOpen(false); navigate('/login'); }}>Login</Button>
+                <Button variant="primary" fullWidth onClick={() => { setMobileOpen(false); navigate('/register'); }}>Get Started</Button>
               </div>
             </div>
           </motion.div>
