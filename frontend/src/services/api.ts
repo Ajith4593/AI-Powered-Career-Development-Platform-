@@ -9,6 +9,7 @@ import type {
   ChatMessage,
   Conversation,
   SkillGap,
+  DocumentAnalysisReport,
   DashboardMetrics,
 } from '@/types'
 
@@ -149,6 +150,17 @@ export const skillsApi = {
 
   assessSkills: async (assessments: Array<{ skill_id: number; level: string }>): Promise<void> => {
     await api.post('/api/skills/assess', { assessments })
+  },
+
+  analyzeDocument: async (file: File, careerId?: string): Promise<DocumentAnalysisReport> => {
+    const formData = new FormData()
+    formData.append('file', file)
+    if (careerId) formData.append('career_id', careerId)
+    const { data } = await api.post('/api/skills/analyze-document', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 45_000,
+    })
+    return data
   },
 }
 

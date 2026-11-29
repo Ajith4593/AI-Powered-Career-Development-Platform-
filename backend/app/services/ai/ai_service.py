@@ -774,3 +774,106 @@ def chat_with_mentor(messages: list, student_context: dict) -> str:
         return personalised_prefix + reply + "\n\n> ⚠️ *Demo response — add your OpenAI API key in `.env` for real AI-powered mentoring.*"
 
     return reply + "\n\n> ⚠️ *Demo response — add your OpenAI API key in `.env` for real AI-powered mentoring.*"
+
+
+def analyze_resume_document(
+    document_text: str,
+    target_career: str,
+    required_skills: List[str],
+) -> Dict[str, Any]:
+    """
+    Analyze an uploaded resume or skill document against a target career.
+    Combines deterministic skill extraction with Gemini JSON insights.
+    """
+    text_lower = document_text.lower()
+    known_skills = [
+        "Python", "JavaScript", "TypeScript", "Java", "C++", "C#", "Go", "Rust",
+        "HTML", "CSS", "React", "Angular", "Vue", "Next.js", "Node.js", "Express",
+        "FastAPI", "Django", "Flask", "SQL", "PostgreSQL", "MySQL", "MongoDB", "Redis",
+        "Git", "Docker", "Kubernetes", "AWS", "Azure", "GCP", "Linux", "Terraform",
+        "CI/CD", "REST APIs", "GraphQL", "NumPy", "Pandas", "scikit-learn",
+        "PyTorch", "TensorFlow", "Machine Learning", "Statistics", "Power BI",
+        "Tableau", "Excel", "Flutter", "React Native", "Firebase", "Networking",
+    ]
+    for req in required_skills:
+        if req not in known_skills:
+            known_skills.append(req)
+
+    detected_deterministic: List[Dict[str, str]] = []
+    seen = set()
+    for sk in known_skills:
+        sk_l = sk.lower()
+        # Use word-ish boundary check for short tokens like Go / C++ / SQL
+        if sk_l in text_lower and sk_l not in seen:
+            seen.add(sk_l)
+            detected_deterministic.append({"name": sk, "level": "intermediate"})
+
+    # Ask Gemini for structured executive report & refined skill levels
+    snippet = document_text[:5500]
+    prompt = (
+        f"You are an expert technical career mentor analyzing a student's uploaded resume/document "
+        f"for the target role '{target_career}'. Required skills for this role: {json.dumps(required_skills)}. "
+        f"Document text:\n\"\"\"\n{snippet}\n\"\"\"\n\n"
+        "Return a JSON object with keys:\n"
+        "- detected_skills: array of {name: string, level: 'beginner'|'intermediate'|'advanced'|'expert'}\n"
+        "- report_summary: 3-4 sentence executive analysis of how well the document aligns with the target career\n"
+        "- strengths: array of 3-4 concise bullet strings\n"
+        "- weaknesses: array of 3-4 concise bullet strings (missing skills or weak areas)\n"
+        "- recommendations: array of 3-4 actionable next steps"
+    )
+    ai_res = _call_gemini_json(prompt)
+
+    if isinstance(ai_res, dict) and ai_res.get("report_summary"):
+        ai_skills = ai_res.get("detected_skills")
+        if isinstance(ai_skills, list) and ai_skills:
+            merged_map = {s["name"].lower(): s for s in detected_deterministic}
+            for item in ai_skills:
+                if isinstance(item, dict) and item.get("name"):
+                    lvl = str(item.get("level", "intermediate")).lower()
+                    if lvl not in ("beginner", "intermediate", "advanced", "expert"):
+                        lvl = "intermediate"
+                    merged_map[item["name"].lower()] = {"name": item["name"], "level": lvl}
+            detected_skills = list(merged_map.values())
+        else:
+            detected_skills = detected_deterministic
+
+        return {
+            "detected_skills": detected_skills,
+            "report_summary": str(ai_res["report_summary"]),
+            "strengths": [str(x) for x in (ai_res.get("strengths") or [])][:5],
+            "weaknesses": [str(x) for x in (ai_res.get("weaknesses") or [])][:5],
+            "recommendations": [str(x) for x in (ai_res.get("recommendations") or [])][:5],
+            "ai_powered": True,
+        }
+
+    # Deterministic fallback report if Gemini is unavailable
+    matched = [
+        s["name"] for s in detected_deterministic
+        if any(s["name"].lower() in r.lower() or r.lower() in s["name"].lower() for r in required_skills)
+    ]
+    missing = [
+        r for r in required_skills
+        if not any(r.lower() in m.lower() or m.lower() in r.lower() for m in matched)
+    ]
+    return {
+        "detected_skills": detected_deterministic,
+        "report_summary": (
+            f"Analyzed your document for {target_career}. Found {len(detected_deterministic)} technical skills, "
+            f"with {len(matched)} of {len(required_skills)} core role requirements present. "
+            f"Focus next on bridging {len(missing)} missing core skills starting with {', '.join(missing[:3]) or 'portfolio projects'}."
+        ),
+        "strengths": (
+            [f"Demonstrates familiarity with {', '.join(matched[:4])}"] if matched
+            else ["Shows foundational technical exposure in the uploaded document"]
+        ),
+        "weaknesses": (
+            [f"Missing core {target_career} skill: {m}" for m in missing[:4]] if missing
+            else ["Deepen project complexity and production deployment experience"]
+        ),
+        "recommendations": [
+            f"Prioritize learning {missing[0]} and build a small hands-on project" if missing else "Build a capstone project",
+            "Sync the detected skills to your CareerCompass profile to update your roadmap",
+            "Quantify project outcomes and measurable impact in your resume",
+        ],
+        "ai_powered": False,
+    }

@@ -142,3 +142,26 @@ def test_full_student_journey_database_and_ai_integration():
     dash = client.get("/api/progress/dashboard", headers=headers)
     assert dash.status_code == 200
     assert dash.json()["roadmap_completion"] > 0
+
+
+def test_resume_document_skill_gap_analysis():
+    headers = _auth_headers()
+    sample_resume = (
+        "Jane Doe - Computer Science Student\n"
+        "Skills: Python, HTML, CSS, JavaScript, Git, SQL\n"
+        "Projects: Built a web portfolio and a Python CLI task manager."
+    ).encode("utf-8")
+
+    res = client.post(
+        "/api/skills/analyze-document",
+        headers=headers,
+        data={"career_id": "full_stack_dev"},
+        files={"file": ("resume.txt", sample_resume, "text/plain")},
+    )
+    assert res.status_code == 200
+    payload = res.json()
+    assert payload["filename"] == "resume.txt"
+    assert len(payload["detected_skills"]) >= 4
+    assert len(payload["strengths"]) >= 1
+    assert len(payload["weaknesses"]) >= 1
+    assert payload["skill_gap"]["overall_readiness"] > 0

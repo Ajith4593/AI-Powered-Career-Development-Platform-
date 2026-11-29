@@ -121,6 +121,21 @@ export interface SkillGap {
   summary: string
 }
 
+export interface DocumentAnalysisReport {
+  filename: string
+  target_career: string
+  detected_skills: Array<{
+    name: string
+    level: 'beginner' | 'intermediate' | 'advanced' | 'expert'
+  }>
+  report_summary: string
+  strengths: string[]
+  weaknesses: string[]
+  recommendations: string[]
+  ai_powered: boolean
+  skill_gap: SkillGap
+}
+
 // ─── Dashboard ───────────────────────────────────────────────
 
 export interface DashboardMetrics {
