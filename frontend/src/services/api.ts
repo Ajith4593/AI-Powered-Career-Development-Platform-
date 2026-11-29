@@ -43,7 +43,11 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    if (
+      error.response?.status === 401 &&
+      window.location.pathname !== '/login' &&
+      window.location.pathname !== '/register'
+    ) {
       localStorage.removeItem('careercompass_token')
       window.location.href = '/login'
     }

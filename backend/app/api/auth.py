@@ -66,7 +66,9 @@ def login(
             detail="Account is disabled.",
         )
 
-    access_token = create_access_token(data={"sub": str(user.id)})
+    access_token = create_access_token(
+        data={"sub": str(user.id), "email": user.email, "full_name": user.full_name}
+    )
     return {
         "access_token": access_token,
         "token_type": "bearer",

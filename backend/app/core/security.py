@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -55,7 +56,7 @@ def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
 ):
-    from app.models.models import User  # local import to avoid circular refs
+    from app.models.models import StudentProfile, User  # local import to avoid circular refs
 
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -70,7 +71,33 @@ def get_current_user(
     if user_id is None:
         raise credentials_exception
 
+    email: Optional[str] = payload.get("email")
     user = db.query(User).filter(User.id == int(user_id)).first()
+    if user is None and email:
+        user = db.query(User).filter(User.email == email).first()
+
+    # Re-hydrate user in ephemeral /tmp SQLite on Vercel serverless across cold instances
+    if user is None and os.getenv("VERCEL") and "sqlite" in settings.DATABASE_URL and email:
+        user = User(
+            email=email,
+            hashed_password=get_password_hash(token[-16:]),
+            full_name=payload.get("full_name") or email.split("@")[0],
+            is_active=True,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        db.add(
+            StudentProfile(
+                user_id=user.id,
+                profile_completion=15,
+                career_readiness_score=0,
+                learning_streak=1,
+                skills_mastered=0,
+            )
+        )
+        db.commit()
+
     if user is None or not user.is_active:
         raise credentials_exception
     return user
