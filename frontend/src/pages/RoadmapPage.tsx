@@ -278,32 +278,7 @@ export default function RoadmapPage() {
               ].map((m) => {
                 const st = phaseStats[m.key];
                 const active = phaseFilter === m.key;
-                const handleExportMarkdown = () => {
-    if (!roadmap) return;
-    const lines: string[] = [
-      `# ${roadmap.title}`,
-      `**Target Career:** ${roadmap.career_path}`,
-      `**Progress:** ${roadmap.completed_tasks}/${roadmap.total_tasks} tasks (${pct}%)`,
-      '',
-    ];
-    for (const wk of groupedWeeks) {
-      lines.push(`## Week ${wk.weekNumber}`);
-      for (const t of wk.tasks) {
-        lines.push(`- [${t.completed ? 'x' : ' '}] **${t.title}** (${t.priority}) — ${t.description}`);
-      }
-      lines.push('');
-    }
-    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${roadmap.career_path.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-roadmap.md`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success('Roadmap exported as Markdown!');
-  };
-
-  return (
+                return (
                   <button
                     key={m.key}
                     onClick={() => setPhaseFilter(active ? 'all' : m.key)}
