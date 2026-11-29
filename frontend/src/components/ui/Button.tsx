@@ -17,11 +17,11 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-orange-500 text-white hover:bg-orange-600 shadow-md hover:shadow-orange-200 border border-transparent',
+    'bg-orange text-white hover:bg-orange-dark shadow-orange border border-transparent',
   secondary:
     'bg-navy text-white hover:bg-navy/90 shadow-md border border-transparent',
   outline:
-    'bg-transparent text-orange-500 border border-orange-500 hover:bg-orange-50',
+    'bg-transparent text-orange border border-orange hover:bg-orange-50',
   ghost:
     'bg-transparent text-navy hover:bg-navy/10 border border-transparent',
 };
