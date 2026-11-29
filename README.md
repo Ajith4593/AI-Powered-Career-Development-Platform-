@@ -4,6 +4,11 @@
 
 ---
 
+Demo Video Link: https://drive.google.com/file/d/1dau3AdBF2Wr3CvaHqi8kmJ_OeP2e-Ar1/view?usp=sharing
+
+Live working Project: https://careercompass-ai-beryl.vercel.app/ 
+
+
 ## 🔹 Project Overview & Problem Solved
 Students and aspiring tech professionals often struggle with fragmented career advice, unclear skill requirements, and unstructured tutorial hopping. **CareerCompass AI** solves this by acting as a personal AI career mentor that answers three core questions:
 1. **Where do I stand?** — Assess current technical skills or analyze an uploaded resume/document.
