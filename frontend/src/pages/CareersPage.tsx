@@ -156,10 +156,11 @@ export default function CareersPage() {
           careersApi.getRecommendations(),
           profileApi.getProfile().catch(() => null),
         ]);
-        setCareers(recs?.length ? recs : DEMO_CAREERS);
+        setCareers(recs || []);
         if (prof?.target_career) setTargetCareer(prof.target_career);
       } catch {
-        setCareers(DEMO_CAREERS);
+        toast.error('Could not load career recommendations from server.');
+        setCareers([]);
       } finally {
         setLoading(false);
       }

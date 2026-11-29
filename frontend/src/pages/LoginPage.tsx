@@ -208,34 +208,6 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="mt-5 p-3.5 rounded-2xl bg-cream border border-brand-border text-xs space-y-2">
-            <p className="font-semibold text-navy">Quick Fill Seeded Student Account (Real DB Login):</p>
-            <div className="flex flex-wrap gap-2">
-              <motion.button
-                whileTap={{ scale: 0.96 }}
-                type="button"
-                onClick={() => {
-                  setEmail('aarav@careercompass.ai');
-                  setPassword('Student@123');
-                }}
-                className="px-3 py-1.5 rounded-lg bg-white border border-brand-border hover:border-orange text-navy font-medium transition-colors"
-              >
-                Aarav (Full Stack)
-              </motion.button>
-              <motion.button
-                whileTap={{ scale: 0.96 }}
-                type="button"
-                onClick={() => {
-                  setEmail('priya@careercompass.ai');
-                  setPassword('Student@123');
-                }}
-                className="px-3 py-1.5 rounded-lg bg-white border border-brand-border hover:border-orange text-navy font-medium transition-colors"
-              >
-                Priya (AI / ML)
-              </motion.button>
-            </div>
-          </div>
-
           <p className="text-center text-sm text-text-secondary mt-6">
             New to CareerCompass AI?{' '}
             <Link to="/register" className="text-orange font-semibold hover:underline">

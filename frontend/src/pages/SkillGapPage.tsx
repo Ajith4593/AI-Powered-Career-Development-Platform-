@@ -102,9 +102,10 @@ export default function SkillGapPage() {
         }
         setSelectedCareerId(initialId);
         const gapRes = await skillsApi.getSkillGap(initialId);
-        setGap(gapRes || DEMO_GAP);
+        setGap(gapRes);
       } catch {
-        setGap(DEMO_GAP);
+        toast.error('Could not load skill gap analysis.');
+        setGap(null);
       } finally {
         setLoading(false);
       }
@@ -119,7 +120,7 @@ export default function SkillGapPage() {
     setLoading(true);
     try {
       const gapRes = await skillsApi.getSkillGap(careerId);
-      setGap(gapRes || DEMO_GAP);
+      setGap(gapRes);
     } catch {
       toast.error('Could not load skill gap analysis.');
     } finally {
@@ -127,7 +128,13 @@ export default function SkillGapPage() {
     }
   };
 
-  const data = gap || DEMO_GAP;
+  const data = gap ?? {
+    existing_skills: [],
+    missing_skills: [],
+    improvement_skills: [],
+    overall_readiness: 0,
+    summary: 'Complete your onboarding skills to run a personalized skill gap analysis.',
+  };
 
   const chartData = [
     ...data.existing_skills.map((s) => ({
