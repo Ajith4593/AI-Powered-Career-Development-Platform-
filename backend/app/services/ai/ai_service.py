@@ -6,6 +6,7 @@ executor from async routes without modification.
 from __future__ import annotations
 
 import json
+import os
 from typing import Any, Dict, List, Optional
 
 from app.core.config import settings
@@ -685,12 +686,14 @@ def _call_gemini_mentor(messages: list, student_context: dict) -> Optional[str]:
 
     primary_model = settings.GEMINI_MODEL or "gemini-3.5-flash-lite"
     candidate_models = [primary_model]
-    for fallback_model in ("gemini-3.5-flash-lite", "gemini-3.8-flash"):
-        if fallback_model not in candidate_models:
-            candidate_models.append(fallback_model)
+    if not os.getenv("VERCEL"):
+        for fallback_model in ("gemini-3.5-flash-lite", "gemini-3.8-flash"):
+            if fallback_model not in candidate_models:
+                candidate_models.append(fallback_model)
 
+    req_timeout = 6.5 if os.getenv("VERCEL") else 12.0
     try:
-        with httpx.Client(timeout=12.0) as http_client:
+        with httpx.Client(timeout=req_timeout) as http_client:
             for model in candidate_models:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
                 res = http_client.post(
@@ -704,7 +707,7 @@ def _call_gemini_mentor(messages: list, student_context: dict) -> Optional[str]:
                         "contents": contents[-10:],
                         "generationConfig": {
                             "temperature": 0.7,
-                            "maxOutputTokens": 600,
+                            "maxOutputTokens": 450,
                         },
                     },
                 )

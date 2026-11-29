@@ -1,7 +1,9 @@
+import os
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import get_current_user
 from app.database.db import get_db
 from app.models.models import ChatConversation, ChatMessage, Skill, StudentProfile, User
@@ -70,6 +72,8 @@ def get_messages(
         .first()
     )
     if not convo:
+        if os.getenv("VERCEL") and "sqlite" in settings.DATABASE_URL:
+            return []
         raise HTTPException(status_code=404, detail="Conversation not found.")
     return convo.messages
 
@@ -87,7 +91,16 @@ def post_message_to_conversation(
         .first()
     )
     if not convo:
-        raise HTTPException(status_code=404, detail="Conversation not found.")
+        if os.getenv("VERCEL") and "sqlite" in settings.DATABASE_URL:
+            convo = ChatConversation(
+                user_id=current_user.id,
+                title=body.content[:50] + ("..." if len(body.content) > 50 else ""),
+            )
+            db.add(convo)
+            db.commit()
+            db.refresh(convo)
+        else:
+            raise HTTPException(status_code=404, detail="Conversation not found.")
 
     user_msg = ChatMessage(conversation_id=convo.id, role="user", content=body.content)
     db.add(user_msg)
@@ -147,7 +160,16 @@ def delete_conversation(
         .first()
     )
     if not convo:
-        raise HTTPException(status_code=404, detail="Conversation not found.")
+        if os.getenv("VERCEL") and "sqlite" in settings.DATABASE_URL:
+            convo = ChatConversation(
+                user_id=current_user.id,
+                title=body.content[:50] + ("..." if len(body.content) > 50 else ""),
+            )
+            db.add(convo)
+            db.commit()
+            db.refresh(convo)
+        else:
+            raise HTTPException(status_code=404, detail="Conversation not found.")
     db.delete(convo)
     db.commit()
     return MessageResponse(message="Conversation deleted", success=True)
