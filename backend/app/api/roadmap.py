@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user
 from app.database.db import get_db
-from app.models.models import LearningRoadmap, RoadmapTask, Skill, StudentProfile, User
+from app.models.models import LearningRoadmap, ProgressRecord, RoadmapTask, Skill, StudentProfile, User
 from app.services.ai.ai_service import analyze_skill_gaps, generate_roadmap
 
 router = APIRouter()
@@ -159,6 +159,27 @@ def update_task(
 
     roadmap = task.roadmap
     roadmap.completed_tasks = sum(1 for t in roadmap.tasks if t.is_completed)
+
+    # Real-time sync with today's ProgressRecord
+    today_str = datetime.utcnow().strftime("%Y-%m-%d")
+    today_rec = (
+        db.query(ProgressRecord)
+        .filter(ProgressRecord.user_id == current_user.id, ProgressRecord.date == today_str)
+        .first()
+    )
+    if not today_rec:
+        today_rec = ProgressRecord(
+            user_id=current_user.id,
+            date=today_str,
+            tasks_completed=1 if body.is_completed else 0,
+            study_hours=0.5 if body.is_completed else 0.0,
+            skills_gained=0,
+        )
+        db.add(today_rec)
+    else:
+        delta = 1 if body.is_completed else -1
+        today_rec.tasks_completed = max(0, (today_rec.tasks_completed or 0) + delta)
+
     db.commit()
     db.refresh(task)
 

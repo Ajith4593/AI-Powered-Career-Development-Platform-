@@ -140,6 +140,32 @@ export default function LoginPage() {
             </Button>
           </form>
 
+          <div className="mt-5 p-3.5 rounded-2xl bg-cream border border-brand-border text-xs space-y-2">
+            <p className="font-semibold text-navy">Quick Fill Seeded Student Account (Real DB Login):</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail('aarav@careercompass.ai');
+                  setPassword('Student@123');
+                }}
+                className="px-2.5 py-1 rounded-lg bg-white border border-brand-border hover:border-orange text-navy font-medium"
+              >
+                Aarav (Full Stack)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail('priya@careercompass.ai');
+                  setPassword('Student@123');
+                }}
+                className="px-2.5 py-1 rounded-lg bg-white border border-brand-border hover:border-orange text-navy font-medium"
+              >
+                Priya (AI / ML)
+              </button>
+            </div>
+          </div>
+
           <p className="text-center text-sm text-text-secondary mt-6">
             New to CareerCompass AI?{' '}
             <Link to="/register" className="text-orange-500 font-semibold hover:underline">

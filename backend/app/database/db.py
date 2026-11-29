@@ -24,6 +24,13 @@ def get_db():
 
 
 def init_db():
-    """Create all tables in the database."""
+    """Create all tables in the database and seed initial student records."""
     from app.models import models  # noqa: F401 – ensures models are registered
+    from app.database.seed import seed_initial_users
+
     Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        seed_initial_users(db)
+    finally:
+        db.close()
