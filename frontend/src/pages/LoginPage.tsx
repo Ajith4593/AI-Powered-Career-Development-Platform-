@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Mail, Lock, ArrowRight, CheckCircle2, Compass, Sparkles, TrendingUp } from 'lucide-react';
+import { Mail, Lock, ArrowRight, CheckCircle2, Compass, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/context/AuthContext';
 import { Input } from '@/components/ui/Input';
@@ -117,26 +117,6 @@ export default function LoginPage() {
                 <span>{item}</span>
               </div>
             ))}
-          </motion.div>
-
-          {/* Floating Mini Progress Card */}
-          <motion.div
-            animate={{ y: [0, -6, 0] }}
-            transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-            className="mt-4 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 flex items-center justify-between"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-orange/20 text-orange-light flex items-center justify-center">
-                <TrendingUp size={18} />
-              </div>
-              <div>
-                <p className="text-xs text-gray-300">Active Learning Streak</p>
-                <p className="text-sm font-bold text-white">5 Days • On Track</p>
-              </div>
-            </div>
-            <span className="px-2.5 py-1 rounded-lg bg-success/20 text-emerald-300 text-xs font-semibold">
-              +14% Readiness
-            </span>
           </motion.div>
         </motion.div>
 
