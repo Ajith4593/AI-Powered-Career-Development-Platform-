@@ -65,14 +65,23 @@ const SidebarContent: React.FC<
             whileTap={{ scale: 0.98 }}
             onClick={() => onNavigate?.(item.href)}
             className={[
-              'w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-150',
+              'relative w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors duration-150',
               isActive
-                ? 'bg-orange-500 text-white shadow-md shadow-orange-900/20'
+                ? 'text-white'
                 : 'text-white/70 hover:text-white hover:bg-white/10',
             ].join(' ')}
           >
-            {item.icon}
-            {item.label}
+            {isActive && (
+              <motion.span
+                layoutId="activeSidebarPill"
+                transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                className="absolute inset-0 rounded-xl bg-orange-500 shadow-md shadow-orange-900/20 -z-0"
+              />
+            )}
+            <span className="relative z-10 flex items-center gap-3">
+              {item.icon}
+              {item.label}
+            </span>
           </motion.button>
         );
       })}
