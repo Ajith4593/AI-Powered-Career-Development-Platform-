@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import {
   ArrowRight,
   Compass,
@@ -17,6 +17,8 @@ import {
   Code2,
   Database,
   Cloud,
+  Bot,
+  ShieldCheck,
 } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/Button';
@@ -98,24 +100,28 @@ const capabilities = [
     title: 'Discover Your Career',
     description:
       'Explore curated technology roles matched to your academic background, technical strengths, and personal interests.',
+    tag: '8+ Tech Paths',
   },
   {
     icon: Target,
     title: 'Analyze Your Skills',
     description:
       'Compare your current proficiency levels against industry expectations to uncover exact skill gaps and priorities.',
+    tag: 'Gap Radar',
   },
   {
     icon: Map,
     title: 'Build Your Learning Roadmap',
     description:
       'Follow a structured 30/60/90-day learning plan with weekly milestones, daily tasks, and vetted resources.',
+    tag: '30/60/90 Days',
   },
   {
     icon: TrendingUp,
     title: 'Track Your Progress',
     description:
       'Measure your readiness score, completed tasks, and weekly study consistency in one clear dashboard.',
+    tag: 'Live Analytics',
   },
 ];
 
@@ -189,39 +195,84 @@ export default function LandingPage() {
   const [activePillar, setActivePillar] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 200, damping: 30, restDelta: 0.001 });
+
   const sim = CAREER_SIMULATOR[simIndex];
   const pillar = PILLARS[activePillar];
 
   return (
-    <div className="min-h-screen bg-cream text-text-primary">
+    <div className="min-h-screen bg-cream text-text-primary overflow-x-hidden">
+      {/* Scroll Progress Indicator */}
+      <motion.div
+        style={{ scaleX }}
+        className="fixed top-0 left-0 right-0 h-1 bg-gradient-to-r from-orange via-orange-light to-success origin-left z-[60]"
+      />
+
       <Navbar />
 
-      {/* Hero Section with Interactive Career Simulator */}
-      <section id="hero" className="pt-28 pb-20 lg:pt-36 lg:pb-24 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-12 items-center">
+      {/* Hero Section with Animated Backdrop & Interactive Career Simulator */}
+      <section
+        id="hero"
+        className="relative pt-28 pb-20 lg:pt-36 lg:pb-28 px-4 sm:px-6 lg:px-8 overflow-hidden"
+      >
+        {/* Ambient Animated Orbs */}
+        <motion.div
+          animate={{ x: [0, 30, 0], y: [0, -25, 0], scale: [1, 1.08, 1] }}
+          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-orange/15 blur-3xl pointer-events-none"
+        />
+        <motion.div
+          animate={{ x: [0, -24, 0], y: [0, 28, 0], scale: [1, 1.1, 1] }}
+          transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute bottom-0 -left-24 w-80 h-80 rounded-full bg-navy/10 blur-3xl pointer-events-none"
+        />
+
+        <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-12 items-center relative z-10">
+          {/* Left Hero Copy with Staggered Entrance */}
           <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45 }}
+            initial="hidden"
+            animate="visible"
+            variants={{
+              hidden: {},
+              visible: { transition: { staggerChildren: 0.1 } },
+            }}
             className="lg:col-span-6 space-y-6"
           >
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-brand-border text-xs font-semibold tracking-wider text-orange uppercase shadow-soft">
-              <Sparkles size={14} />
+            <motion.div
+              variants={{ hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0 } }}
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-brand-border text-xs font-semibold tracking-wider text-orange uppercase shadow-soft"
+            >
+              <motion.span
+                animate={{ rotate: [0, 15, -10, 0] }}
+                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+              >
+                <Sparkles size={14} />
+              </motion.span>
               YOUR PERSONAL AI CAREER COMPANION
-            </div>
+            </motion.div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-[3.4rem] font-extrabold text-navy tracking-tight leading-[1.1]">
+            <motion.h1
+              variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } }}
+              className="text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold text-navy tracking-tight leading-[1.08]"
+            >
               Discover Your Potential.{' '}
-              <span className="text-orange">Build Your Future.</span>
-            </h1>
+              <span className="text-orange inline-block">Build Your Future.</span>
+            </motion.h1>
 
-            <p className="text-base sm:text-lg text-text-secondary leading-relaxed max-w-xl">
+            <motion.p
+              variants={{ hidden: { opacity: 0, y: 18 }, visible: { opacity: 1, y: 0 } }}
+              className="text-base sm:text-lg text-text-secondary leading-relaxed max-w-xl"
+            >
               Your career journey deserves more than generic advice. Discover the right career,
               identify your skill gaps and follow a personalized AI-powered roadmap to achieve
               your dream job.
-            </p>
+            </motion.p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <motion.div
+              variants={{ hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0 } }}
+              className="flex flex-wrap items-center gap-4 pt-2"
+            >
               <Link to="/register">
                 <Button size="lg" rightIcon={<ArrowRight size={18} />}>
                   Start Your Journey
@@ -232,9 +283,12 @@ export default function LandingPage() {
                   Explore Features
                 </Button>
               </a>
-            </div>
+            </motion.div>
 
-            <div className="flex flex-wrap items-center gap-6 pt-3 text-xs font-medium text-text-secondary">
+            <motion.div
+              variants={{ hidden: { opacity: 0 }, visible: { opacity: 1 } }}
+              className="flex flex-wrap items-center gap-6 pt-3 text-xs font-medium text-text-secondary"
+            >
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 size={15} className="text-success" />
                 Personalized skill gap insights
@@ -243,18 +297,33 @@ export default function LandingPage() {
                 <CheckCircle2 size={15} className="text-success" />
                 Interactive 30/60/90-day roadmaps
               </span>
-            </div>
+              <span className="flex items-center gap-1.5">
+                <ShieldCheck size={15} className="text-orange" />
+                Private AI Career Mentor
+              </span>
+            </motion.div>
           </motion.div>
 
-          {/* Interactive Career Path Simulator */}
+          {/* Right: Animated Interactive Career Path Simulator */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            className="lg:col-span-6"
+            initial={{ opacity: 0, y: 28, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.6, delay: 0.15, ease: 'easeOut' }}
+            className="lg:col-span-6 relative"
           >
-            <div className="bg-white rounded-3xl border border-brand-border shadow-card p-6 space-y-5">
-              {/* Interactive Career Switcher Tabs */}
+            {/* Floating AI Mentor Pill */}
+            <motion.div
+              animate={{ y: [0, -7, 0] }}
+              transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+              className="hidden sm:flex absolute -top-4 -right-3 z-20 items-center gap-2 px-3.5 py-2 rounded-2xl bg-navy text-white text-xs font-semibold shadow-card border border-white/10"
+            >
+              <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
+              <Bot size={14} className="text-orange-light" />
+              AI Mentor Active
+            </motion.div>
+
+            <div className="bg-white/95 backdrop-blur-sm rounded-3xl border border-brand-border shadow-card p-6 space-y-5">
+              {/* Career Switcher Pills */}
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-text-secondary">
                   Interactive Preview — Try a Career:
@@ -274,7 +343,7 @@ export default function LandingPage() {
                         {active && (
                           <motion.span
                             layoutId="heroSimPill"
-                            transition={{ type: 'spring', stiffness: 400, damping: 28 }}
+                            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
                             className="absolute inset-0 rounded-xl bg-navy"
                           />
                         )}
@@ -291,13 +360,12 @@ export default function LandingPage() {
               <AnimatePresence mode="wait">
                 <motion.div
                   key={sim.id}
-                  initial={{ opacity: 0, y: 8 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.22 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.25 }}
                   className="space-y-5"
                 >
-                  {/* Mockup Header */}
                   <div className="flex items-center justify-between pb-4 border-b border-brand-border">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl bg-navy text-white flex items-center justify-center">
@@ -313,7 +381,6 @@ export default function LandingPage() {
                     </span>
                   </div>
 
-                  {/* Readiness & Skill Progress */}
                   <div className="grid grid-cols-2 gap-4">
                     <div className="bg-cream rounded-2xl p-4 border border-brand-border">
                       <div className="flex items-center justify-between text-xs text-text-secondary mb-1">
@@ -325,7 +392,7 @@ export default function LandingPage() {
                         <motion.div
                           initial={{ width: 0 }}
                           animate={{ width: `${sim.readiness}%` }}
-                          transition={{ duration: 0.5 }}
+                          transition={{ duration: 0.6, ease: 'easeOut' }}
                           className="h-full bg-orange rounded-full"
                         />
                       </div>
@@ -341,14 +408,13 @@ export default function LandingPage() {
                         <motion.div
                           initial={{ width: 0 }}
                           animate={{ width: `${sim.skillsPct}%` }}
-                          transition={{ duration: 0.5 }}
+                          transition={{ duration: 0.6, ease: 'easeOut' }}
                           className="h-full bg-success rounded-full"
                         />
                       </div>
                     </div>
                   </div>
 
-                  {/* Skill Bars */}
                   <div className="space-y-3">
                     <p className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
                       Skill Progress
@@ -363,7 +429,7 @@ export default function LandingPage() {
                           <motion.div
                             initial={{ width: 0 }}
                             animate={{ width: `${sk.pct}%` }}
-                            transition={{ duration: 0.5 }}
+                            transition={{ duration: 0.55, ease: 'easeOut' }}
                             className="h-full bg-navy rounded-full"
                           />
                         </div>
@@ -371,7 +437,6 @@ export default function LandingPage() {
                     ))}
                   </div>
 
-                  {/* Learning Roadmap Preview */}
                   <div className="bg-navy text-white rounded-2xl p-4 flex items-center justify-between gap-3">
                     <div className="space-y-0.5">
                       <p className="text-[11px] uppercase tracking-wider text-orange-light font-semibold flex items-center gap-1.5">
@@ -391,15 +456,23 @@ export default function LandingPage() {
       </section>
 
       {/* Interactive 3-Question Pillar Switcher */}
-      <section className="py-14 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
-        <div className="bg-white rounded-3xl border border-brand-border shadow-card p-6 sm:p-10 grid lg:grid-cols-12 gap-8 items-center">
+      <section className="py-12 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.45 }}
+          className="bg-white rounded-3xl border border-brand-border shadow-card p-6 sm:p-10 grid lg:grid-cols-12 gap-8 items-center"
+        >
           <div className="lg:col-span-5 space-y-2.5">
             <p className="text-xs font-bold uppercase tracking-wider text-orange mb-2">
               Three Core Questions
             </p>
             {PILLARS.map((p, idx) => (
-              <button
+              <motion.button
                 key={p.question}
+                whileHover={{ x: 4 }}
+                whileTap={{ scale: 0.99 }}
                 onClick={() => setActivePillar(idx)}
                 className={`w-full text-left px-4 py-3.5 rounded-2xl border transition-all flex items-center justify-between ${
                   activePillar === idx
@@ -412,7 +485,7 @@ export default function LandingPage() {
                   size={16}
                   className={activePillar === idx ? 'text-orange-light' : 'text-text-secondary'}
                 />
-              </button>
+              </motion.button>
             ))}
           </div>
 
@@ -420,10 +493,10 @@ export default function LandingPage() {
             <AnimatePresence mode="wait">
               <motion.div
                 key={pillar.question}
-                initial={{ opacity: 0, x: 12 }}
+                initial={{ opacity: 0, x: 16 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -12 }}
-                transition={{ duration: 0.2 }}
+                exit={{ opacity: 0, x: -16 }}
+                transition={{ duration: 0.22 }}
                 className="bg-cream rounded-2xl p-6 sm:p-8 border border-brand-border space-y-4"
               >
                 <span className="inline-block px-3 py-1 rounded-full bg-orange-50 text-orange text-xs font-bold">
@@ -439,34 +512,44 @@ export default function LandingPage() {
               </motion.div>
             </AnimatePresence>
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* Capabilities / Features Section */}
       <section id="features" className="py-20 px-4 sm:px-6 lg:px-8 bg-white border-y border-brand-border">
         <div className="max-w-7xl mx-auto">
-          <div className="max-w-2xl mb-14">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="max-w-2xl mb-14"
+          >
             <p className="text-xs font-bold uppercase tracking-wider text-orange mb-2">
               Core Capabilities
             </p>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-navy">
               Everything you need to move from uncertainty to job-ready
             </h2>
-          </div>
+          </motion.div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {capabilities.map((cap, i) => (
               <motion.div
                 key={cap.title}
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                whileHover={{ y: -4 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.05 }}
-                className="bg-cream/60 rounded-2xl p-6 border border-brand-border hover:border-orange/60 hover:shadow-card transition-all"
+                whileHover={{ y: -6, scale: 1.01 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.35, delay: i * 0.07 }}
+                className="group bg-cream/60 rounded-2xl p-6 border border-brand-border hover:border-orange hover:bg-white hover:shadow-card transition-all"
               >
-                <div className="w-11 h-11 rounded-xl bg-white border border-brand-border text-orange flex items-center justify-center mb-5 shadow-soft">
-                  <cap.icon size={22} />
+                <div className="flex items-center justify-between mb-5">
+                  <div className="w-11 h-11 rounded-xl bg-white border border-brand-border text-orange flex items-center justify-center shadow-soft group-hover:bg-orange group-hover:text-white transition-colors">
+                    <cap.icon size={22} />
+                  </div>
+                  <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white border border-brand-border text-text-secondary">
+                    {cap.tag}
+                  </span>
                 </div>
                 <h3 className="text-lg font-bold text-navy mb-2">{cap.title}</h3>
                 <p className="text-sm text-text-secondary leading-relaxed">{cap.description}</p>
@@ -476,38 +559,64 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* How It Works */}
+      {/* How It Works with Animated Connector */}
       <section id="how-it-works" className="py-20 px-4 sm:px-6 lg:px-8 bg-navy text-white">
         <div className="max-w-7xl mx-auto">
-          <div className="max-w-2xl mb-14">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="max-w-2xl mb-14"
+          >
             <p className="text-xs font-bold uppercase tracking-wider text-orange-light mb-2">
               How It Works
             </p>
             <h2 className="text-3xl sm:text-4xl font-extrabold">
               Four guided steps to your personalized career plan
             </h2>
-          </div>
+          </motion.div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {howItWorks.map((item) => (
-              <div
-                key={item.step}
-                className="bg-white/5 border border-white/10 rounded-2xl p-6 flex flex-col justify-between hover:border-orange/50 transition-colors"
-              >
-                <div>
-                  <span className="text-2xl font-extrabold text-orange-light">{item.step}</span>
-                  <h3 className="text-lg font-bold mt-3 mb-2">{item.title}</h3>
-                  <p className="text-sm text-gray-300 leading-relaxed">{item.description}</p>
-                </div>
-              </div>
-            ))}
+          <div className="relative">
+            <motion.div
+              initial={{ scaleX: 0 }}
+              whileInView={{ scaleX: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.8, ease: 'easeOut' }}
+              className="hidden lg:block absolute top-10 left-10 right-10 h-0.5 bg-gradient-to-r from-orange/20 via-orange to-orange/20 origin-left"
+            />
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 relative z-10">
+              {howItWorks.map((item, idx) => (
+                <motion.div
+                  key={item.step}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  whileHover={{ y: -4 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.35, delay: idx * 0.08 }}
+                  className="bg-[#252B37] border border-white/10 rounded-2xl p-6 flex flex-col justify-between hover:border-orange/60 transition-colors"
+                >
+                  <div>
+                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-orange/15 text-orange-light text-sm font-extrabold border border-orange/30">
+                      {item.step}
+                    </span>
+                    <h3 className="text-lg font-bold mt-4 mb-2">{item.title}</h3>
+                    <p className="text-sm text-gray-300 leading-relaxed">{item.description}</p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
       {/* About & FAQ */}
       <section id="about" className="py-20 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
-        <div className="text-center mb-12">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="text-center mb-12"
+        >
           <p className="text-xs font-bold uppercase tracking-wider text-orange mb-2">About</p>
           <h2 className="text-3xl font-extrabold text-navy mb-3">
             Built for clarity, not guesswork
@@ -516,7 +625,7 @@ export default function LandingPage() {
             CareerCompass AI combines structured skill assessment, gap analysis, interactive
             roadmaps, and an AI career mentor in one unified student workspace.
           </p>
-        </div>
+        </motion.div>
 
         <div className="space-y-3">
           {faqs.map((faq, idx) => (
@@ -531,7 +640,9 @@ export default function LandingPage() {
                 <span>{faq.q}</span>
                 <ChevronDown
                   size={18}
-                  className={`transition-transform ${openFaq === idx ? 'rotate-180 text-orange' : 'text-text-secondary'}`}
+                  className={`transition-transform duration-200 ${
+                    openFaq === idx ? 'rotate-180 text-orange' : 'text-text-secondary'
+                  }`}
                 />
               </button>
               <AnimatePresence>
@@ -540,7 +651,7 @@ export default function LandingPage() {
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.2 }}
+                    transition={{ duration: 0.22 }}
                     className="overflow-hidden"
                   >
                     <div className="px-5 pb-5 text-sm text-text-secondary leading-relaxed">
@@ -556,7 +667,13 @@ export default function LandingPage() {
 
       {/* Final CTA */}
       <section className="py-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-5xl mx-auto bg-navy text-white rounded-3xl p-10 sm:p-14 text-center shadow-card">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.98 }}
+          whileInView={{ opacity: 1, scale: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.4 }}
+          className="max-w-5xl mx-auto bg-navy text-white rounded-3xl p-10 sm:p-14 text-center shadow-card"
+        >
           <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">
             Ready to build your career with confidence?
           </h2>
@@ -580,7 +697,7 @@ export default function LandingPage() {
               </Button>
             </Link>
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* Professional Footer */}
