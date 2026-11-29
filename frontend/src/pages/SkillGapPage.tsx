@@ -39,29 +39,6 @@ const CAREER_OPTIONS = [
   { id: 'mobile_app_developer', title: 'Mobile App Developer' },
 ];
 
-const DEMO_GAP: SkillGap = {
-  existing_skills: [
-    { name: 'HTML', level: 'intermediate', target_level: 'advanced', gap: 1 },
-    { name: 'CSS', level: 'intermediate', target_level: 'advanced', gap: 1 },
-    { name: 'JavaScript', level: 'beginner', target_level: 'advanced', gap: 2 },
-    { name: 'Git', level: 'beginner', target_level: 'intermediate', gap: 1 },
-  ],
-  missing_skills: [
-    { name: 'React', priority: 'high', estimated_weeks: 3 },
-    { name: 'Node.js', priority: 'high', estimated_weeks: 3 },
-    { name: 'REST APIs', priority: 'medium', estimated_weeks: 2 },
-    { name: 'SQL', priority: 'medium', estimated_weeks: 2 },
-    { name: 'MongoDB', priority: 'low', estimated_weeks: 1 },
-  ],
-  improvement_skills: [
-    { name: 'JavaScript', current_level: 'beginner', target_level: 'advanced', priority: 'high' },
-    { name: 'Git', current_level: 'beginner', target_level: 'intermediate', priority: 'medium' },
-  ],
-  overall_readiness: 42,
-  summary:
-    'You already have a solid start with HTML, CSS, and basic JavaScript. Focus first on deepening JavaScript (ES6+, async/await) and learning React, followed by Node.js and SQL to become job-ready for Full Stack roles.',
-};
-
 const LEVEL_SCORE: Record<string, number> = {
   none: 0,
   beginner: 1,
