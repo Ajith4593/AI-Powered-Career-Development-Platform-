@@ -80,8 +80,9 @@ export default function SkillGapPage() {
         let initialId = 'full_stack_dev';
         if (prof?.target_career) {
           setTargetCareerTitle(prof.target_career);
+          const norm = (s: string) => s.toLowerCase().replace(/\s*\/\s*/g, '/').trim();
           const match = CAREER_OPTIONS.find(
-            (c) => c.title.toLowerCase() === prof.target_career.toLowerCase()
+            (c) => norm(c.title) === norm(prof.target_career)
           );
           if (match) initialId = match.id;
         }

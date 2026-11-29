@@ -25,6 +25,8 @@ export default function CareersPage() {
   const [sortBy, setSortBy] = useState<'match' | 'alpha' | 'easiest'>('match');
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [detailCareer, setDetailCareer] = useState<CareerPath | null>(null);
+  const [refreshingAi, setRefreshingAi] = useState(false);
 
   const initials = (user?.full_name || 'Student')
     .split(' ')
@@ -37,14 +39,14 @@ export default function CareersPage() {
     const load = async () => {
       setLoading(true);
       try {
-        const [recs, prof] = await Promise.all([
-          careersApi.getRecommendations(),
+        const [list, prof] = await Promise.all([
+          careersApi.getCareers(),
           profileApi.getProfile().catch(() => null),
         ]);
-        setCareers(recs || []);
+        setCareers(list || []);
         if (prof?.target_career) setTargetCareer(prof.target_career);
       } catch {
-        toast.error('Could not load career recommendations from server.');
+        toast.error('Could not load career paths from server.');
         setCareers([]);
       } finally {
         setLoading(false);
@@ -52,6 +54,21 @@ export default function CareersPage() {
     };
     load();
   }, []);
+
+  const handleAiRefresh = async () => {
+    setRefreshingAi(true);
+    try {
+      const recs = await careersApi.getRecommendations();
+      if (recs?.length) {
+        setCareers(recs);
+        toast.success('Updated AI career match scores!');
+      }
+    } catch {
+      toast.error('AI recommendations timed out. Showing skill-based matches.');
+    } finally {
+      setRefreshingAi(false);
+    }
+  };
 
   const filtered = useMemo(() => {
     let list = [...careers];
@@ -112,11 +129,16 @@ export default function CareersPage() {
               Explore tech career paths matched to your skills and interests.
             </p>
           </div>
-          {compareIds.length === 2 && (
-            <Button onClick={() => setCompareOpen(true)} leftIcon={<GitCompare size={16} />}>
-              Compare Selected (2)
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" loading={refreshingAi} onClick={handleAiRefresh}>
+              <Sparkles size={15} className="mr-1.5" /> AI Match Refresh
             </Button>
-          )}
+            {compareIds.length === 2 && (
+              <Button onClick={() => setCompareOpen(true)} leftIcon={<GitCompare size={16} />}>
+                Compare Selected (2)
+              </Button>
+            )}
+          </div>
         </div>
 
         {targetCareer && (
@@ -257,15 +279,24 @@ export default function CareersPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 pt-5 mt-5 border-t border-gray-100">
-                      <Button
-                        size="sm"
-                        variant={isCompared ? 'secondary' : 'ghost'}
-                        onClick={() => toggleCompare(career.id)}
-                        leftIcon={<GitCompare size={14} />}
-                      >
-                        {isCompared ? 'Comparing' : 'Compare'}
-                      </Button>
+                    <div className="flex items-center justify-between gap-2 pt-5 mt-5 border-t border-gray-100">
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          size="sm"
+                          variant={isCompared ? 'secondary' : 'ghost'}
+                          onClick={() => toggleCompare(career.id)}
+                          leftIcon={<GitCompare size={14} />}
+                        >
+                          {isCompared ? 'Comparing' : 'Compare'}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setDetailCareer(career)}
+                        >
+                          Details
+                        </Button>
+                      </div>
 
                       <Button
                         size="sm"
@@ -273,7 +304,7 @@ export default function CareersPage() {
                         onClick={() => handleSelectCareer(career.title)}
                         leftIcon={isSelected ? <CheckCircle2 size={14} /> : undefined}
                       >
-                        {isSelected ? 'Target Career' : 'Select This Career'}
+                        {isSelected ? 'Target Career' : 'Select Career'}
                       </Button>
                     </div>
                   </Card>
@@ -324,6 +355,54 @@ export default function CareersPage() {
             </div>
           ))}
         </div>
+      </Modal>
+      {/* Career Details Modal */}
+      <Modal
+        isOpen={!!detailCareer}
+        onClose={() => setDetailCareer(null)}
+        title={detailCareer ? `${detailCareer.icon} ${detailCareer.title}` : 'Career Details'}
+        size="md"
+      >
+        {detailCareer && (
+          <div className="space-y-4">
+            <p className="text-sm text-text-secondary leading-relaxed">{detailCareer.description}</p>
+            <div className="bg-cream rounded-xl p-3.5 text-xs text-navy space-y-1">
+              <p><strong>Skill Match:</strong> {detailCareer.match_percentage}%</p>
+              <p><strong>Difficulty:</strong> {detailCareer.difficulty}</p>
+              <p><strong>Recommended Next Step:</strong> {detailCareer.next_action}</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-navy mb-2">Required Technical Skills</p>
+              <div className="flex flex-wrap gap-1.5">
+                {detailCareer.required_skills.map((s) => (
+                  <span key={s} className="px-2.5 py-1 rounded-lg bg-cream text-navy text-xs font-medium">
+                    {s}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  handleSelectCareer(detailCareer.title);
+                  setDetailCareer(null);
+                  navigate('/skill-gap');
+                }}
+              >
+                Analyze Skill Gaps →
+              </Button>
+              <Button
+                onClick={() => {
+                  handleSelectCareer(detailCareer.title);
+                  setDetailCareer(null);
+                }}
+              >
+                Select This Career
+              </Button>
+            </div>
+          </div>
+        )}
       </Modal>
     </AppLayout>
   );

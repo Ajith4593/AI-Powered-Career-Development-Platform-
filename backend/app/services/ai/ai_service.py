@@ -457,7 +457,7 @@ def _call_gemini_json(prompt: str) -> Optional[Any]:
     model = settings.GEMINI_MODEL or "gemini-3.5-flash-lite"
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     try:
-        with httpx.Client(timeout=14.0) as http_client:
+        with httpx.Client(timeout=6.0) as http_client:
             res = http_client.post(
                 url,
                 headers={
