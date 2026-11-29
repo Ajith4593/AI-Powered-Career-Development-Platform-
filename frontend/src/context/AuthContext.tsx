@@ -77,12 +77,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const register = useCallback(
     async (email: string, password: string, fullName: string) => {
-      await authApi.register(email, password, fullName)
-      // Auto-login after registration
-      const { access_token } = await authApi.login(email, password)
-      saveToken(access_token)
-      const me = await authApi.getMe(access_token)
-      setUser(me)
+      const res = await authApi.register(email, password, fullName)
+      saveToken(res.access_token)
+      setUser(res.user)
     },
     []
   )

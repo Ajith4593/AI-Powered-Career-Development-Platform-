@@ -15,7 +15,7 @@ from app.schemas.schemas import MessageResponse, Token, UserCreate, UserResponse
 router = APIRouter()
 
 
-@router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(user_in: UserCreate, db: Session = Depends(get_db)):
     existing = db.query(User).filter(User.email == user_in.email).first()
     if existing:
@@ -45,7 +45,14 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
     db.add(profile)
     db.commit()
 
-    return user
+    access_token = create_access_token(
+        data={"sub": str(user.id), "email": user.email, "full_name": user.full_name}
+    )
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": UserResponse.model_validate(user),
+    }
 
 
 @router.post("/login")

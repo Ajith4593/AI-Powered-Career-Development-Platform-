@@ -69,7 +69,11 @@ export const authApi = {
     return data
   },
 
-  register: async (email: string, password: string, fullName: string): Promise<User> => {
+  register: async (
+    email: string,
+    password: string,
+    fullName: string
+  ): Promise<{ access_token: string; token_type: string; user: User }> => {
     const { data } = await api.post('/api/auth/register', {
       email,
       password,
