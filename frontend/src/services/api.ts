@@ -223,6 +223,16 @@ export const progressApi = {
     const { data } = await api.get('/api/progress/achievements')
     return data
   },
+
+  logProgress: async (payload: {
+    date: string
+    tasks_completed: number
+    study_hours: number
+    skills_gained: number
+    notes?: string
+  }): Promise<void> => {
+    await api.post('/api/progress/record', payload)
+  },
 }
 
 export default api
