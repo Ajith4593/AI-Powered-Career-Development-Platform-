@@ -172,6 +172,31 @@ export default function RoadmapPage() {
       ? Math.round((roadmap.completed_tasks / roadmap.total_tasks) * 100)
       : 0;
 
+  const handleExportMarkdown = () => {
+    if (!roadmap) return;
+    const lines: string[] = [
+      `# ${roadmap.title}`,
+      `**Target Career:** ${roadmap.career_path}`,
+      `**Progress:** ${roadmap.completed_tasks}/${roadmap.total_tasks} tasks (${pct}%)`,
+      '',
+    ];
+    for (const wk of groupedWeeks) {
+      lines.push(`## Week ${wk.weekNumber}`);
+      for (const t of wk.tasks) {
+        lines.push(`- [${t.completed ? 'x' : ' '}] **${t.title}** (${t.priority}) — ${t.description}`);
+      }
+      lines.push('');
+    }
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${roadmap.career_path.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-roadmap.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Roadmap exported as Markdown!');
+  };
+
   return (
     <AppLayout
       pageTitle="My Learning Roadmap"
@@ -214,10 +239,10 @@ export default function RoadmapPage() {
             {roadmap && (
               <Button
                 variant="outline"
-                onClick={() => toast('PDF export coming soon!', { icon: '📄' })}
+                onClick={handleExportMarkdown}
                 leftIcon={<Download size={16} />}
               >
-                Export
+                Export .MD
               </Button>
             )}
           </div>
@@ -253,7 +278,32 @@ export default function RoadmapPage() {
               ].map((m) => {
                 const st = phaseStats[m.key];
                 const active = phaseFilter === m.key;
-                return (
+                const handleExportMarkdown = () => {
+    if (!roadmap) return;
+    const lines: string[] = [
+      `# ${roadmap.title}`,
+      `**Target Career:** ${roadmap.career_path}`,
+      `**Progress:** ${roadmap.completed_tasks}/${roadmap.total_tasks} tasks (${pct}%)`,
+      '',
+    ];
+    for (const wk of groupedWeeks) {
+      lines.push(`## Week ${wk.weekNumber}`);
+      for (const t of wk.tasks) {
+        lines.push(`- [${t.completed ? 'x' : ' '}] **${t.title}** (${t.priority}) — ${t.description}`);
+      }
+      lines.push('');
+    }
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${roadmap.career_path.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-roadmap.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Roadmap exported as Markdown!');
+  };
+
+  return (
                   <button
                     key={m.key}
                     onClick={() => setPhaseFilter(active ? 'all' : m.key)}

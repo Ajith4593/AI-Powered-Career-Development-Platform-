@@ -1,5 +1,5 @@
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -154,14 +154,14 @@ def update_task(
         raise HTTPException(status_code=404, detail="Roadmap task not found.")
 
     task.is_completed = body.is_completed
-    task.completed_at = datetime.utcnow() if body.is_completed else None
+    task.completed_at = datetime.now(timezone.utc) if body.is_completed else None
     db.commit()
 
     roadmap = task.roadmap
     roadmap.completed_tasks = sum(1 for t in roadmap.tasks if t.is_completed)
 
     # Real-time sync with today's ProgressRecord
-    today_str = datetime.utcnow().strftime("%Y-%m-%d")
+    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     today_rec = (
         db.query(ProgressRecord)
         .filter(ProgressRecord.user_id == current_user.id, ProgressRecord.date == today_str)

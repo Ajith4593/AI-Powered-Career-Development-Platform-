@@ -16,6 +16,8 @@ import {
   TrendingUp,
   ShieldCheck,
   AlertCircle,
+  Plus,
+  Trash2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/context/AuthContext';
@@ -24,9 +26,10 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
 import { CircularProgress } from '@/components/ui/Progress';
 import { SkeletonCard } from '@/components/ui/SkeletonLoader';
-import type { SkillGap } from '@/types';
+import type { Skill, SkillGap } from '@/types';
 
 const CAREER_OPTIONS = [
   { id: 'full_stack_dev', title: 'Full Stack Developer' },
@@ -56,6 +59,11 @@ export default function SkillGapPage() {
   const [targetCareerTitle, setTargetCareerTitle] = useState('Full Stack Developer');
   const [activeTab, setActiveTab] = useState<'overview' | 'missing' | 'improve'>('overview');
   const [loading, setLoading] = useState(true);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [userSkills, setUserSkills] = useState<Skill[]>([]);
+  const [newSkillName, setNewSkillName] = useState('');
+  const [newSkillLevel, setNewSkillLevel] = useState<'beginner' | 'intermediate' | 'advanced' | 'expert'>('intermediate');
+  const [savingSkill, setSavingSkill] = useState(false);
 
   const initials = (user?.full_name || 'Student')
     .split(' ')
@@ -102,6 +110,56 @@ export default function SkillGapPage() {
       toast.error('Could not load skill gap analysis.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const openSkillEditor = async () => {
+    setEditModalOpen(true);
+    try {
+      const list = await profileApi.getSkills();
+      setUserSkills(list || []);
+    } catch {
+      setUserSkills([]);
+    }
+  };
+
+  const handleAddQuickSkill = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSkillName.trim()) return;
+    setSavingSkill(true);
+    try {
+      const created = await profileApi.addSkill({
+        name: newSkillName.trim(),
+        category: 'programming',
+        proficiency_level: newSkillLevel,
+        years_experience: 1,
+        is_target_skill: false,
+        target_proficiency: 'advanced',
+      });
+      setUserSkills((prev) => {
+        const filtered = prev.filter((s) => s.id !== created.id);
+        return [...filtered, created];
+      });
+      setNewSkillName('');
+      const refreshed = await skillsApi.getSkillGap(selectedCareerId);
+      setGap(refreshed);
+      toast.success('Skill saved & gap updated!');
+    } catch {
+      toast.error('Could not save skill.');
+    } finally {
+      setSavingSkill(false);
+    }
+  };
+
+  const handleRemoveQuickSkill = async (skillId: number) => {
+    try {
+      await profileApi.deleteSkill(skillId);
+      setUserSkills((prev) => prev.filter((s) => s.id !== skillId));
+      const refreshed = await skillsApi.getSkillGap(selectedCareerId);
+      setGap(refreshed);
+      toast.success('Skill removed');
+    } catch {
+      toast.error('Could not remove skill.');
     }
   };
 
@@ -157,6 +215,9 @@ export default function SkillGapPage() {
                 </option>
               ))}
             </select>
+            <Button variant="outline" onClick={openSkillEditor} leftIcon={<Plus size={15} />}>
+              Edit Skills
+            </Button>
             <Button onClick={() => navigate('/roadmap')} rightIcon={<ArrowRight size={16} />}>
               Generate My Learning Roadmap
             </Button>
@@ -383,6 +444,64 @@ export default function SkillGapPage() {
           </>
         )}
       </div>
+
+      {/* Quick Edit Skills Modal */}
+      <Modal
+        isOpen={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        title="Quick Edit Your Skills"
+        size="md"
+      >
+        <div className="space-y-4">
+          <form onSubmit={handleAddQuickSkill} className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              value={newSkillName}
+              onChange={(e) => setNewSkillName(e.target.value)}
+              placeholder="Skill (e.g. React, Docker, SQL)"
+              className="flex-1 px-3 py-2 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-orange"
+            />
+            <select
+              value={newSkillLevel}
+              onChange={(e) => setNewSkillLevel(e.target.value as any)}
+              className="px-3 py-2 rounded-xl border border-brand-border text-sm bg-white"
+            >
+              <option value="beginner">Beginner</option>
+              <option value="intermediate">Intermediate</option>
+              <option value="advanced">Advanced</option>
+              <option value="expert">Expert</option>
+            </select>
+            <Button type="submit" size="sm" loading={savingSkill}>
+              Save
+            </Button>
+          </form>
+
+          <div className="max-h-60 overflow-y-auto space-y-2">
+            {userSkills.length === 0 ? (
+              <p className="text-xs text-text-secondary text-center py-4">No skills saved yet.</p>
+            ) : (
+              userSkills.map((s) => (
+                <div
+                  key={s.id}
+                  className="flex items-center justify-between px-3 py-2 rounded-xl bg-cream text-sm"
+                >
+                  <div>
+                    <span className="font-semibold text-navy">{s.name}</span>
+                    <span className="ml-2 text-xs text-text-secondary capitalize">({s.proficiency_level})</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveQuickSkill(s.id)}
+                    className="text-text-secondary hover:text-error p-1"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </Modal>
     </AppLayout>
   );
 }

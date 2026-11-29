@@ -446,11 +446,68 @@ _demo_chat_index = 0
 # Public API
 # ---------------------------------------------------------------------------
 
+def _call_gemini_json(prompt: str) -> Optional[Any]:
+    """Call Google Gemini API with JSON responseMimeType using backend-only private key."""
+    api_key = (settings.GEMINI_API_KEY or "").strip()
+    if not api_key:
+        return None
+
+    import httpx
+
+    model = settings.GEMINI_MODEL or "gemini-3.5-flash-lite"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    try:
+        with httpx.Client(timeout=14.0) as http_client:
+            res = http_client.post(
+                url,
+                headers={
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": api_key,
+                },
+                json={
+                    "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                    "generationConfig": {
+                        "temperature": 0.5,
+                        "maxOutputTokens": 1800,
+                        "responseMimeType": "application/json",
+                    },
+                },
+            )
+            if res.status_code != 200:
+                return None
+            payload = res.json()
+            candidates = payload.get("candidates") or []
+            if not candidates:
+                return None
+            parts = candidates[0].get("content", {}).get("parts") or []
+            raw = "".join(p.get("text", "") for p in parts).strip()
+            if not raw:
+                return None
+            return json.loads(raw)
+    except Exception:
+        return None
+
+
 def generate_career_recommendations(profile_data: dict) -> List[dict]:
     """
     Returns a list of career path recommendations with match percentages.
-    Uses OpenAI if configured, otherwise returns rich demo data.
+    Uses Gemini (or OpenAI) when configured, otherwise falls back to deterministic scoring.
     """
+    gemini_prompt = (
+        f"Based on this student profile: {json.dumps(profile_data)}, "
+        "return a JSON array of 6 tech career recommendations. Each object must include: "
+        "id (one of full_stack_dev, python_backend_dev, ai_ml_engineer, data_scientist, data_analyst, cloud_engineer, cybersecurity_analyst, mobile_app_developer), "
+        "title, match_percentage (integer 25-98), description (2-3 sentences), required_skills (array of strings), "
+        "difficulty (beginner/intermediate/advanced), note (1 sentence explaining why this matches the student)."
+    )
+    gemini_data = _call_gemini_json(gemini_prompt)
+    if isinstance(gemini_data, list) and gemini_data:
+        return sorted(gemini_data, key=lambda x: x.get("match_percentage", 0), reverse=True)
+    if isinstance(gemini_data, dict):
+        for v in gemini_data.values():
+            if isinstance(v, list) and v:
+                return sorted(v, key=lambda x: x.get("match_percentage", 0), reverse=True)
+
     client = _openai_client()
     if client:
         try:
@@ -494,6 +551,22 @@ def analyze_skill_gaps(current_skills: list, target_career: str) -> dict:
     """
     Analyses skill gaps between the student's current skills and the target career.
     """
+    gemini_prompt = (
+        f"Student current skills: {json.dumps(current_skills)}. Target career: {target_career}. "
+        "Return a JSON object with keys: summary (concise 2-sentence personalized advice on what to learn first and why), "
+        "readiness_percentage (integer 0-100), estimated_total_weeks (integer)."
+    )
+    gemini_data = _call_gemini_json(gemini_prompt)
+    if isinstance(gemini_data, dict) and gemini_data.get("summary"):
+        result = dict(_DEMO_SKILL_GAP)
+        result["target_career"] = target_career
+        result["summary"] = gemini_data["summary"]
+        if isinstance(gemini_data.get("readiness_percentage"), int):
+            result["readiness_percentage"] = gemini_data["readiness_percentage"]
+        if isinstance(gemini_data.get("estimated_total_weeks"), int):
+            result["estimated_total_weeks"] = gemini_data["estimated_total_weeks"]
+        return result
+
     client = _openai_client()
     if client:
         try:
@@ -535,6 +608,21 @@ def generate_roadmap(profile_data: dict, target_career: str, skill_gaps: dict) -
     """
     Generates a structured learning roadmap.
     """
+    gemini_prompt = (
+        f"Create a personalized 12-week (30/60/90-day) learning roadmap for a student targeting '{target_career}'. "
+        f"Student profile: {json.dumps(profile_data)}. Skill gaps: {json.dumps(skill_gaps)}. "
+        "Return a JSON object with: career_path, title, description, estimated_weeks (12), "
+        "tasks (array of 10-12 tasks across weeks 1 to 12). "
+        "Each task object must have: title, description, skill_category, priority (high/medium/low), "
+        "week_number (integer 1-12), resources (array of 2 objects with title and url)."
+    )
+    gemini_data = _call_gemini_json(gemini_prompt)
+    if isinstance(gemini_data, dict) and isinstance(gemini_data.get("tasks"), list) and gemini_data["tasks"]:
+        gemini_data.setdefault("career_path", target_career)
+        gemini_data.setdefault("title", f"{target_career} – Personalized Roadmap")
+        gemini_data.setdefault("estimated_weeks", 12)
+        return gemini_data
+
     client = _openai_client()
     if client:
         try:
