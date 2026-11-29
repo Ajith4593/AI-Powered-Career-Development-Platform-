@@ -9,7 +9,14 @@ import {
   ResponsiveContainer,
   Legend,
 } from 'recharts';
-import { ArrowRight, AlertTriangle, CheckCircle2, TrendingUp } from 'lucide-react';
+import {
+  ArrowRight,
+  AlertTriangle,
+  CheckCircle2,
+  TrendingUp,
+  ShieldCheck,
+  AlertCircle,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/context/AuthContext';
 import { skillsApi, profileApi } from '@/services/api';
@@ -20,6 +27,17 @@ import { Button } from '@/components/ui/Button';
 import { CircularProgress } from '@/components/ui/Progress';
 import { SkeletonCard } from '@/components/ui/SkeletonLoader';
 import type { SkillGap } from '@/types';
+
+const CAREER_OPTIONS = [
+  { id: 'full_stack_dev', title: 'Full Stack Developer' },
+  { id: 'python_backend_dev', title: 'Python Backend Developer' },
+  { id: 'ai_ml_engineer', title: 'AI / ML Engineer' },
+  { id: 'data_scientist', title: 'Data Scientist' },
+  { id: 'data_analyst', title: 'Data Analyst' },
+  { id: 'cloud_engineer', title: 'Cloud Engineer' },
+  { id: 'cybersecurity_analyst', title: 'Cybersecurity Analyst' },
+  { id: 'mobile_app_developer', title: 'Mobile App Developer' },
+];
 
 const DEMO_GAP: SkillGap = {
   existing_skills: [
@@ -57,7 +75,8 @@ export default function SkillGapPage() {
   const navigate = useNavigate();
 
   const [gap, setGap] = useState<SkillGap | null>(null);
-  const [targetCareer, setTargetCareer] = useState('Full Stack Developer');
+  const [selectedCareerId, setSelectedCareerId] = useState('full_stack_dev');
+  const [targetCareerTitle, setTargetCareerTitle] = useState('Full Stack Developer');
   const [activeTab, setActiveTab] = useState<'overview' | 'missing' | 'improve'>('overview');
   const [loading, setLoading] = useState(true);
 
@@ -69,14 +88,20 @@ export default function SkillGapPage() {
     .slice(0, 2);
 
   useEffect(() => {
-    const load = async () => {
+    const loadInitial = async () => {
       setLoading(true);
       try {
-        const [gapRes, prof] = await Promise.all([
-          skillsApi.getSkillGap(),
-          profileApi.getProfile().catch(() => null),
-        ]);
-        if (prof?.target_career) setTargetCareer(prof.target_career);
+        const prof = await profileApi.getProfile().catch(() => null);
+        let initialId = 'full_stack_dev';
+        if (prof?.target_career) {
+          setTargetCareerTitle(prof.target_career);
+          const match = CAREER_OPTIONS.find(
+            (c) => c.title.toLowerCase() === prof.target_career.toLowerCase()
+          );
+          if (match) initialId = match.id;
+        }
+        setSelectedCareerId(initialId);
+        const gapRes = await skillsApi.getSkillGap(initialId);
         setGap(gapRes || DEMO_GAP);
       } catch {
         setGap(DEMO_GAP);
@@ -84,8 +109,23 @@ export default function SkillGapPage() {
         setLoading(false);
       }
     };
-    load();
+    loadInitial();
   }, []);
+
+  const handleCareerChange = async (careerId: string) => {
+    setSelectedCareerId(careerId);
+    const found = CAREER_OPTIONS.find((c) => c.id === careerId);
+    if (found) setTargetCareerTitle(found.title);
+    setLoading(true);
+    try {
+      const gapRes = await skillsApi.getSkillGap(careerId);
+      setGap(gapRes || DEMO_GAP);
+    } catch {
+      toast.error('Could not load skill gap analysis.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const data = gap || DEMO_GAP;
 
@@ -102,6 +142,9 @@ export default function SkillGapPage() {
     })),
   ];
 
+  const strengths = data.existing_skills.filter((s) => s.gap <= 1);
+  const highPriorityGaps = data.missing_skills.filter((m) => m.priority === 'high');
+
   return (
     <AppLayout
       pageTitle="Skill Gap Analysis"
@@ -110,16 +153,30 @@ export default function SkillGapPage() {
       onLogout={logout}
     >
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-extrabold text-navy">🎯 Skill Gap Analysis</h1>
             <p className="text-sm text-text-secondary">
-              Comparing your current skills against <span className="font-semibold text-navy">{targetCareer}</span>
+              Comparing your current skills against{' '}
+              <span className="font-semibold text-navy">{targetCareerTitle}</span>
             </p>
           </div>
-          <Button onClick={() => navigate('/roadmap')} rightIcon={<ArrowRight size={16} />}>
-            Generate My Learning Roadmap
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <select
+              value={selectedCareerId}
+              onChange={(e) => handleCareerChange(e.target.value)}
+              className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-sm font-medium text-navy"
+            >
+              {CAREER_OPTIONS.map((c) => (
+                <option key={c.id} value={c.id}>
+                  Target: {c.title}
+                </option>
+              ))}
+            </select>
+            <Button onClick={() => navigate('/roadmap')} rightIcon={<ArrowRight size={16} />}>
+              Generate My Learning Roadmap
+            </Button>
+          </div>
         </div>
 
         {loading ? (
@@ -134,9 +191,11 @@ export default function SkillGapPage() {
               <div className="flex flex-col md:flex-row items-center gap-6">
                 <CircularProgress value={data.overall_readiness} size={110} strokeWidth={10} color="#D99335" />
                 <div className="flex-1 space-y-2 text-center md:text-left">
-                  <h2 className="text-xl font-bold">Overall Career Readiness: {data.overall_readiness}%</h2>
+                  <h2 className="text-xl font-bold">
+                    Overall Career Readiness: {data.overall_readiness}%
+                  </h2>
                   <p className="text-sm text-gray-300 leading-relaxed">{data.summary}</p>
-                  <div className="flex flex-wrap justify-center md:justify-start gap-4 pt-2 text-xs">
+                  <div className="flex flex-wrap justify-center md:justify-start gap-3 pt-2 text-xs">
                     <span className="px-3 py-1 rounded-full bg-white/10">
                       ✅ {data.existing_skills.length} matching skills
                     </span>
@@ -151,8 +210,65 @@ export default function SkillGapPage() {
               </div>
             </Card>
 
+            {/* Strengths & Weaknesses Cards */}
+            <div className="grid md:grid-cols-2 gap-6">
+              <Card>
+                <div className="flex items-center gap-2 mb-3">
+                  <ShieldCheck size={20} className="text-success" />
+                  <h3 className="font-bold text-navy">Your Strengths</h3>
+                </div>
+                {strengths.length === 0 && data.existing_skills.length === 0 ? (
+                  <p className="text-sm text-text-secondary">
+                    Add your current skills in your profile to highlight strengths for {targetCareerTitle}.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {(strengths.length > 0 ? strengths : data.existing_skills).map((s) => (
+                      <span
+                        key={s.name}
+                        className="px-3 py-1.5 rounded-xl bg-green-50 text-green-700 border border-green-200 text-xs font-semibold"
+                      >
+                        ✓ {s.name} ({s.level})
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </Card>
+
+              <Card>
+                <div className="flex items-center gap-2 mb-3">
+                  <AlertCircle size={20} className="text-orange-500" />
+                  <h3 className="font-bold text-navy">Key Weaknesses & Priority Gaps</h3>
+                </div>
+                {highPriorityGaps.length === 0 && data.improvement_skills.length === 0 ? (
+                  <p className="text-sm text-success font-medium">
+                    Great news — no critical gaps detected! Focus on portfolio projects.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {highPriorityGaps.map((m) => (
+                      <span
+                        key={m.name}
+                        className="px-3 py-1.5 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-semibold"
+                      >
+                        ! Missing: {m.name} (High Priority)
+                      </span>
+                    ))}
+                    {data.improvement_skills.map((imp) => (
+                      <span
+                        key={imp.name}
+                        className="px-3 py-1.5 rounded-xl bg-orange-50 text-orange-700 border border-orange-200 text-xs font-semibold"
+                      >
+                        ↑ Level up: {imp.name} ({imp.current_level} → {imp.target_level})
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            </div>
+
             {/* Tabs */}
-            <div className="flex gap-2 border-b border-gray-200 pb-2">
+            <div className="flex gap-2 border-b border-gray-200 pb-2 overflow-x-auto">
               {[
                 { id: 'overview', label: 'Skills Overview Chart' },
                 { id: 'missing', label: `Missing Skills (${data.missing_skills.length})` },
@@ -161,7 +277,7 @@ export default function SkillGapPage() {
                 <button
                   key={t.id}
                   onClick={() => setActiveTab(t.id as any)}
-                  className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                  className={`px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${
                     activeTab === t.id
                       ? 'bg-orange-500 text-white'
                       : 'text-text-secondary hover:bg-white'
@@ -193,7 +309,9 @@ export default function SkillGapPage() {
                 <Card>
                   <h3 className="font-bold text-navy mb-4">Your Existing Skills</h3>
                   {data.existing_skills.length === 0 ? (
-                    <p className="text-sm text-text-secondary">No matching skills yet. Start with the missing skills tab!</p>
+                    <p className="text-sm text-text-secondary">
+                      No matching skills yet. Start with the missing skills tab!
+                    </p>
                   ) : (
                     <div className="space-y-3">
                       {data.existing_skills.map((s) => (
@@ -255,21 +373,27 @@ export default function SkillGapPage() {
 
             {activeTab === 'improve' && (
               <div className="grid sm:grid-cols-2 gap-4">
-                {data.improvement_skills.map((item) => (
-                  <Card key={item.name} className="flex items-center justify-between">
-                    <div>
-                      <h4 className="font-bold text-navy">{item.name}</h4>
-                      <p className="text-xs text-text-secondary mt-1 flex items-center gap-1.5">
-                        <TrendingUp size={14} className="text-orange-500" />
-                        <span className="capitalize">{item.current_level}</span> →{' '}
-                        <span className="capitalize font-semibold text-navy">{item.target_level}</span>
-                      </p>
-                    </div>
-                    <Badge variant={item.priority === 'high' ? 'error' : 'warning'} size="sm">
-                      {item.priority}
-                    </Badge>
+                {data.improvement_skills.length === 0 ? (
+                  <Card className="sm:col-span-2 text-center py-8 text-sm text-text-secondary">
+                    No partial skills requiring upgrade for this role.
                   </Card>
-                ))}
+                ) : (
+                  data.improvement_skills.map((item) => (
+                    <Card key={item.name} className="flex items-center justify-between">
+                      <div>
+                        <h4 className="font-bold text-navy">{item.name}</h4>
+                        <p className="text-xs text-text-secondary mt-1 flex items-center gap-1.5">
+                          <TrendingUp size={14} className="text-orange-500" />
+                          <span className="capitalize">{item.current_level}</span> →{' '}
+                          <span className="capitalize font-semibold text-navy">{item.target_level}</span>
+                        </p>
+                      </div>
+                      <Badge variant={item.priority === 'high' ? 'error' : 'warning'} size="sm">
+                        {item.priority}
+                      </Badge>
+                    </Card>
+                  ))
+                )}
               </div>
             )}
           </>
