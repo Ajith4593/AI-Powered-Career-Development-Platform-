@@ -24,8 +24,10 @@ class Settings(BaseSettings):
     # Database
     DATABASE_URL: str = "sqlite:///./careercompass.db"
 
-    # OpenAI
+    # AI Providers (kept private on backend only)
     OPENAI_API_KEY: str = ""
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-3.8-flash"
     DEMO_MODE: bool = True
 
     # CORS

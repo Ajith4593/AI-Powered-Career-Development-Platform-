@@ -567,6 +567,74 @@ def generate_roadmap(profile_data: dict, target_career: str, skill_gaps: dict) -
     return result
 
 
+def _call_gemini_mentor(messages: list, student_context: dict) -> Optional[str]:
+    """Call Google Gemini API for student career guidance using backend-only private key."""
+    api_key = (settings.GEMINI_API_KEY or "").strip()
+    if not api_key:
+        return None
+
+    import httpx
+
+    system_prompt = (
+        "You are CareerCompass AI Mentor, a dedicated, empathetic AI career mentor for students. "
+        "Your scope is strictly student career guidance: career path discovery, skill gap analysis, "
+        "learning roadmaps, project ideas, study strategies, resume/portfolio advice, and technical interview prep. "
+        "If the student asks something unrelated to education or career guidance, politely steer them back to their career goals. "
+        f"Student profile context: {json.dumps(student_context)}. "
+        "Personalize every response to their target career, experience level, and current skills. "
+        "Use clear markdown headings, bullet points, and actionable next steps. Do not guarantee employment."
+    )
+
+    contents = []
+    for m in messages:
+        role = "model" if m.get("role") == "assistant" else "user"
+        text = (m.get("content") or "").strip()
+        if text:
+            contents.append({"role": role, "parts": [{"text": text}]})
+
+    if not contents:
+        return None
+
+    primary_model = settings.GEMINI_MODEL or "gemini-3.8-flash"
+    candidate_models = [primary_model]
+    for fallback_model in ("gemini-2.5-flash-lite", "gemini-3.8-flash"):
+        if fallback_model not in candidate_models:
+            candidate_models.append(fallback_model)
+
+    try:
+        with httpx.Client(timeout=25.0) as http_client:
+            for model in candidate_models:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+                res = http_client.post(
+                    url,
+                    headers={
+                        "Content-Type": "application/json",
+                        "x-goog-api-key": api_key,
+                    },
+                    json={
+                        "system_instruction": {"parts": [{"text": system_prompt}]},
+                        "contents": contents,
+                        "generationConfig": {
+                            "temperature": 0.7,
+                            "maxOutputTokens": 900,
+                        },
+                    },
+                )
+                if res.status_code == 200:
+                    payload = res.json()
+                    candidates = payload.get("candidates") or []
+                    if candidates:
+                        parts = candidates[0].get("content", {}).get("parts") or []
+                        text = "".join(p.get("text", "") for p in parts).strip()
+                        if text:
+                            return text
+                elif res.status_code not in (404, 503):
+                    break
+    except Exception:
+        pass
+    return None
+
+
 def chat_with_mentor(messages: list, student_context: dict) -> str:
     """
     Conversational AI mentor response.
@@ -575,6 +643,12 @@ def chat_with_mentor(messages: list, student_context: dict) -> str:
     """
     global _demo_chat_index
 
+    # 1. Prefer private Gemini API key when configured
+    gemini_reply = _call_gemini_mentor(messages, student_context)
+    if gemini_reply:
+        return gemini_reply
+
+    # 2. Fallback to OpenAI if configured and DEMO_MODE is False
     client = _openai_client()
     if client:
         try:
