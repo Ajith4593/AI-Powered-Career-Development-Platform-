@@ -595,14 +595,14 @@ def _call_gemini_mentor(messages: list, student_context: dict) -> Optional[str]:
     if not contents:
         return None
 
-    primary_model = settings.GEMINI_MODEL or "gemini-3.8-flash"
+    primary_model = settings.GEMINI_MODEL or "gemini-3.5-flash-lite"
     candidate_models = [primary_model]
-    for fallback_model in ("gemini-2.5-flash-lite", "gemini-3.8-flash"):
+    for fallback_model in ("gemini-3.5-flash-lite", "gemini-3.8-flash"):
         if fallback_model not in candidate_models:
             candidate_models.append(fallback_model)
 
     try:
-        with httpx.Client(timeout=25.0) as http_client:
+        with httpx.Client(timeout=12.0) as http_client:
             for model in candidate_models:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
                 res = http_client.post(
@@ -613,10 +613,10 @@ def _call_gemini_mentor(messages: list, student_context: dict) -> Optional[str]:
                     },
                     json={
                         "system_instruction": {"parts": [{"text": system_prompt}]},
-                        "contents": contents,
+                        "contents": contents[-10:],
                         "generationConfig": {
                             "temperature": 0.7,
-                            "maxOutputTokens": 900,
+                            "maxOutputTokens": 600,
                         },
                     },
                 )

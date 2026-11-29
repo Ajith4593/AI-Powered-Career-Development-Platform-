@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     # AI Providers (kept private on backend only)
     OPENAI_API_KEY: str = ""
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-3.8-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
     DEMO_MODE: bool = True
 
     # CORS

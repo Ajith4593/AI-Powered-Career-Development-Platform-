@@ -142,15 +142,15 @@ export default function ChatPage() {
       user={{ name: user?.full_name || 'Student', email: user?.email || '', initials }}
       onLogout={logout}
     >
-      <div className="max-w-7xl mx-auto bg-white rounded-3xl shadow-card border border-gray-100 overflow-hidden grid md:grid-cols-4 h-[calc(100vh-8.5rem)]">
+      <div className="max-w-7xl mx-auto bg-white rounded-3xl shadow-card border border-brand-border overflow-hidden grid md:grid-cols-4 h-[calc(100vh-8.5rem)] min-h-[480px]">
         {/* Conversations Sidebar */}
-        <div className="hidden md:flex flex-col border-r border-gray-100 bg-cream/40">
-          <div className="p-4 border-b border-gray-100">
+        <div className="hidden md:flex flex-col border-r border-brand-border bg-cream/40 min-h-0 overflow-hidden">
+          <div className="p-4 border-b border-brand-border shrink-0">
             <Button fullWidth size="sm" onClick={handleNewChat} leftIcon={<Plus size={16} />}>
               New Chat
             </Button>
           </div>
-          <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-1.5">
             {conversations.length === 0 ? (
               <p className="text-xs text-text-secondary text-center py-6">No conversations yet</p>
             ) : (
@@ -178,9 +178,9 @@ export default function ChatPage() {
         </div>
 
         {/* Main Chat Area */}
-        <div className="md:col-span-3 flex flex-col h-full">
+        <div className="md:col-span-3 flex flex-col h-full min-h-0 overflow-hidden">
           {/* Chat Header */}
-          <div className="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between bg-white">
+          <div className="px-5 py-3.5 border-b border-brand-border flex items-center justify-between bg-white shrink-0">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-full bg-navy text-white flex items-center justify-center">
                 🤖
@@ -208,7 +208,7 @@ export default function ChatPage() {
           </div>
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-cream/30">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4 bg-cream/30">
             {messages.length === 0 ? (
               <div className="max-w-xl mx-auto text-center py-10 space-y-5">
                 <div className="text-4xl">🤖</div>
