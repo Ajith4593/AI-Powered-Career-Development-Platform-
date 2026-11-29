@@ -14,6 +14,7 @@ import SkillGapPage from '@/pages/SkillGapPage'
 import RoadmapPage from '@/pages/RoadmapPage'
 import ChatPage from '@/pages/ChatPage'
 import ProgressPage from '@/pages/ProgressPage'
+import DesignHubPage from '@/pages/DesignHubPage'
 
 function App() {
   const location = useLocation()
@@ -26,6 +27,7 @@ function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/design-hub" element={<DesignHubPage />} />
 
           {/* Protected routes */}
           <Route
